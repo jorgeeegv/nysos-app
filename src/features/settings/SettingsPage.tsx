@@ -1,0 +1,389 @@
+import { useState, type FormEvent } from 'react';
+import { Link } from '@tanstack/react-router';
+import { useAuth } from '../auth/AuthContext';
+import { useThemePreference, type ThemePreference } from '../../lib/theme';
+import { ImportCard } from '../training/TrainingLayout';
+import { activeBlock, useTrainingStore } from '../training/store';
+import { exportFile, viewOf } from '../training/model';
+import { fmtDate } from '../training/dates';
+import { shareFile } from '../training/share';
+import { toast, useConfirm } from '../training/ui';
+import {
+  ApiError,
+  deviceLabel,
+  useAccount,
+  useChangePassword,
+  useChangeTheme,
+  useRevokeSession,
+  useSessions,
+  useUpdateAccount,
+  type Account,
+} from './account';
+
+/** Ajustes del usuario: perfil, apariencia, plantilla de Entreno, seguridad y salir. */
+export function SettingsPage() {
+  const account = useAccount();
+  const { logout } = useAuth();
+  const confirm = useConfirm();
+
+  async function onLogout() {
+    const ok = await confirm.ask(
+      'Cerrar sesión',
+      'Saldrás de NySo’s en este dispositivo. Tus entrenos y el Excel se quedan guardados aquí y los verás al volver a entrar.',
+      'Cerrar sesión',
+    );
+    if (ok) await logout();
+  }
+
+  return (
+    <section className="training settings">
+      <header className="profile-head">
+        <span className="avatar" aria-hidden="true">
+          {initials(account.data)}
+        </span>
+        <span className="break">
+          <h1>{account.data?.displayName || 'Ajustes'}</h1>
+          <p className="muted small">{account.data?.email ?? (account.isError ? 'Sin conexión' : ' ')}</p>
+        </span>
+      </header>
+
+      {account.data ? <ProfileCard key={`${account.data.displayName}|${account.data.email}`} account={account.data} /> : account.isError && <p className="card muted small">No se pueden cargar tus datos sin conexión.</p>}
+      <AppearanceCard />
+      <TemplateCard />
+      <SecurityCard />
+
+      <button type="button" className="danger block" onClick={() => void onLogout()}>
+        Cerrar sesión
+      </button>
+      <p className="muted small center-text">
+        La sesión no caduca: sigues dentro hasta que la cierres tú o la cierres desde otro dispositivo.
+        {account.data && ` Cuenta creada el ${fmtDate(account.data.createdAt.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' })}.`}
+      </p>
+      {confirm.node}
+    </section>
+  );
+}
+
+function initials(a: Account | undefined) {
+  const src = a?.displayName?.trim() || a?.email || '';
+  const parts = src.split(/[\s@._-]+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '·';
+}
+
+const ERRORS: Record<string, string> = {
+  invalid_password: 'La contraseña actual no es correcta',
+  email_taken: 'Ese email ya lo usa otra cuenta',
+};
+const errorText = (e: unknown) => (e instanceof ApiError && ERRORS[e.code]) || 'No se ha podido guardar. Revisa la conexión.';
+
+// ───────────────────────── Perfil ─────────────────────────
+
+function ProfileCard({ account }: { account: Account }) {
+  const update = useUpdateAccount();
+  const [name, setName] = useState(account.displayName ?? '');
+  const [email, setEmail] = useState(account.email);
+  const [password, setPassword] = useState('');
+  const emailChanged = email.trim().toLowerCase() !== account.email;
+  const dirty = name.trim() !== (account.displayName ?? '') || emailChanged;
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    try {
+      await update.mutateAsync({
+        displayName: name.trim() || null,
+        ...(emailChanged ? { email: email.trim(), currentPassword: password } : {}),
+      });
+      setPassword('');
+      toast('Datos guardados');
+    } catch {
+      /* el error se muestra en el formulario */
+    }
+  }
+
+  return (
+    <>
+      <h2>Tus datos</h2>
+      <form className="card stack-sm" onSubmit={(e) => void onSubmit(e)}>
+        <label className="field">
+          Nombre
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" placeholder="Cómo quieres que te llame" />
+        </label>
+        <label className="field">
+          Email
+          <input
+            type={emailChanged ? 'email' : 'text'}
+            inputMode="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+          />
+        </label>
+        {emailChanged && (
+          <label className="field">
+            Contraseña actual (para cambiar el email)
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+          </label>
+        )}
+        {update.isError && (
+          <p role="alert" className="error small">
+            {errorText(update.error)}
+          </p>
+        )}
+        <button type="submit" className="primary" disabled={!dirty || update.isPending}>
+          {update.isPending ? 'Guardando…' : 'Guardar'}
+        </button>
+      </form>
+    </>
+  );
+}
+
+// ───────────────────────── Apariencia ─────────────────────────
+
+const THEMES: [ThemePreference, string][] = [
+  ['system', 'Sistema'],
+  ['light', 'Claro'],
+  ['dark', 'Oscuro'],
+];
+
+function AppearanceCard() {
+  const theme = useThemePreference();
+  const change = useChangeTheme();
+  return (
+    <>
+      <h2>Apariencia</h2>
+      <div className="card stack-sm">
+        <div className="segmented-pill full" role="group" aria-label="Tema">
+          {THEMES.map(([value, label]) => (
+            <button key={value} type="button" aria-pressed={theme === value} onClick={() => change(value)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="muted small">“Sistema” sigue el modo claro u oscuro del móvil. Se guarda en tu cuenta para el resto de dispositivos.</p>
+      </div>
+    </>
+  );
+}
+
+// ───────────────────────── Plantilla Excel (Entreno) ─────────────────────────
+
+function TemplateCard() {
+  const store = useTrainingStore();
+  const [replacing, setReplacing] = useState(false);
+  const block = store.status === 'ready' ? activeBlock(store.data) : null;
+  let weeks: string | null = null;
+  try {
+    weeks = block ? viewOf(block).plan.weeksLabel : null;
+  } catch {
+    /* Excel dañado: se muestra solo el nombre */
+  }
+
+  async function share() {
+    if (!block) return;
+    try {
+      const r = await shareFile(exportFile(block));
+      if (r === 'downloaded') toast('Excel descargado');
+    } catch {
+      toast('No se ha podido exportar el Excel');
+    }
+  }
+
+  return (
+    <>
+      <div className="row between">
+        <h2>Plantilla de entreno</h2>
+        <Link to="/entreno/ajustes" className="small">
+          Ajustes de entreno
+        </Link>
+      </div>
+      <div className="card stack-sm">
+        {store.status === 'loading' && <p className="muted small">Cargando…</p>}
+        {store.status === 'error' && <p className="error small">{store.message}</p>}
+        {store.status === 'ready' &&
+          (block ? (
+            <div className="row top">
+              <span className="file-badge" aria-hidden="true">
+                XLSX
+              </span>
+              <span className="break grow">
+                <strong>{block.fileName}</strong>
+                <small className="muted">
+                  {weeks ? `${weeks} · ` : ''}importado el {fmtDate(block.importedAt.slice(0, 10), { day: 'numeric', month: 'short', year: 'numeric' })}
+                </small>
+              </span>
+            </div>
+          ) : (
+            <p className="muted small">Aún no has importado el Excel de tu entrenador.</p>
+          ))}
+        {store.status === 'ready' &&
+          (replacing ? (
+            <ImportCard onDone={() => setReplacing(false)} />
+          ) : (
+            <div className="row wrap">
+              {block && (
+                <button type="button" className="grow" onClick={() => void share()}>
+                  Exportar con lo registrado
+                </button>
+              )}
+              <button type="button" className="grow primary" onClick={() => setReplacing(true)}>
+                {block ? 'Sustituir Excel' : 'Importar Excel'}
+              </button>
+            </div>
+          ))}
+        {replacing && (
+          <button type="button" className="ghost" onClick={() => setReplacing(false)}>
+            Cancelar
+          </button>
+        )}
+        <p className="muted small">
+          Al sustituirlo se crea un bloque nuevo y el anterior se conserva en Ajustes de entreno. El Excel se guarda solo en este dispositivo.
+        </p>
+      </div>
+    </>
+  );
+}
+
+// ───────────────────────── Seguridad ─────────────────────────
+
+function SecurityCard() {
+  return (
+    <>
+      <h2>Seguridad</h2>
+      <PasswordForm />
+      <SessionsList />
+    </>
+  );
+}
+
+function PasswordForm() {
+  const change = useChangePassword();
+  const [open, setOpen] = useState(false);
+  const [mismatch, setMismatch] = useState(false);
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    const next = String(f.get('next'));
+    if (next !== String(f.get('repeat'))) return setMismatch(true);
+    setMismatch(false);
+    try {
+      await change.mutateAsync({ currentPassword: String(f.get('current')), newPassword: next });
+      form.reset();
+      setOpen(false);
+      toast('Contraseña cambiada. Se han cerrado las demás sesiones.');
+    } catch {
+      /* se muestra abajo */
+    }
+  }
+
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)}>
+        Cambiar contraseña
+      </button>
+    );
+
+  return (
+    <form className="card stack-sm" onSubmit={(e) => void onSubmit(e)}>
+      <input type="text" name="username" autoComplete="username" hidden readOnly />
+      <label className="field">
+        Contraseña actual
+        <input name="current" type="password" autoComplete="current-password" required />
+      </label>
+      <label className="field">
+        Nueva contraseña
+        <input name="next" type="password" autoComplete="new-password" minLength={12} required />
+      </label>
+      <label className="field">
+        Repite la nueva
+        <input name="repeat" type="password" autoComplete="new-password" minLength={12} required />
+      </label>
+      <p className="muted small">Mínimo 12 caracteres. Se cerrará la sesión en el resto de dispositivos.</p>
+      {(mismatch || change.isError) && (
+        <p role="alert" className="error small">
+          {mismatch ? 'Las contraseñas nuevas no coinciden' : errorText(change.error)}
+        </p>
+      )}
+      <div className="row">
+        <button type="button" className="grow" onClick={() => setOpen(false)}>
+          Cancelar
+        </button>
+        <button type="submit" className="grow primary" disabled={change.isPending}>
+          {change.isPending ? 'Cambiando…' : 'Cambiar'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function SessionsList() {
+  const sessions = useSessions();
+  const revoke = useRevokeSession();
+  const others = sessions.data?.filter((s) => !s.current) ?? [];
+
+  async function close(id: string) {
+    try {
+      await revoke.mutateAsync(id);
+      toast('Sesión cerrada');
+    } catch {
+      toast('No se ha podido cerrar la sesión');
+    }
+  }
+
+  return (
+    <div className="card stack-sm">
+      <div className="row between">
+        <strong>Dispositivos con sesión</strong>
+        {sessions.data && <span className="muted small">{sessions.data.length}</span>}
+      </div>
+      {sessions.isPending && <p className="muted small">Cargando…</p>}
+      {sessions.isError && <p className="muted small">No disponible sin conexión.</p>}
+      {sessions.data && (
+        <ul className="list compact">
+          {sessions.data.map((s) => (
+            <li key={s.id} className="row between">
+              <span className="break">
+                {deviceLabel(s.userAgent)}
+                {s.current && <span className="pill done">Este</span>}
+                <small className="muted">
+                  Activa {relative(s.lastUsedAt)} · desde el {fmtDate(s.createdAt.slice(0, 10), { day: 'numeric', month: 'short', year: 'numeric' })}
+                </small>
+              </span>
+              {!s.current && (
+                <button type="button" className="small danger-text" disabled={revoke.isPending} onClick={() => void close(s.id)}>
+                  Cerrar
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {others.length > 0 && (
+        <button
+          type="button"
+          className="small"
+          disabled={revoke.isPending}
+          onClick={() =>
+            revoke.mutate('others', { onSuccess: () => toast('Sesiones cerradas'), onError: () => toast('No se han podido cerrar las sesiones') })
+          }
+        >
+          Cerrar las demás sesiones
+        </button>
+      )}
+    </div>
+  );
+}
+
+const rtf = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
+function relative(iso: string) {
+  const mins = Math.round((Date.parse(iso) - Date.now()) / 60_000);
+  if (mins > -2) return 'ahora';
+  if (mins > -60) return rtf.format(mins, 'minute');
+  const hours = Math.round(mins / 60);
+  if (hours > -24) return rtf.format(hours, 'hour');
+  return rtf.format(Math.round(hours / 24), 'day');
+}

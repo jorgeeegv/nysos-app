@@ -198,3 +198,23 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / 0.45); }
 @media (min-width: 600px) {
   dialog.sheet { margin: auto; border-radius: 20px; }
 }
+
+/* Ajustes de usuario (/ajustes): reutiliza los estilos de Entreno */
+.settings { display: flex; flex-direction: column; gap: 16px; }
+.settings h2 { margin-top: 8px; }
+.settings .row > h2 { margin-top: 8px; }
+.settings .row > a { color: var(--accent-2); text-decoration: none; margin-top: 8px; }
+.profile-head { display: flex; align-items: center; gap: 14px; }
+.avatar {
+  flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface)); color: var(--accent); font-weight: 700; font-size: 1.2rem;
+}
+.segmented-pill.full { display: flex; }
+.segmented-pill.full > button { flex: 1; justify-content: center; }
+.file-badge {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px;
+  background: color-mix(in srgb, #16a34a 16%, var(--surface)); color: #16a34a; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.04em;
+}
+.settings .list small, .settings .row small { display: block; }
+.settings .pill { margin-left: 8px; vertical-align: middle; }
+.settings .center-text { text-align: center; }

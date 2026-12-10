@@ -3,7 +3,7 @@ import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { activeBlock, useTrainingStore, type TrainingData } from './store';
 import { importBlock, readExcel, viewOf, type BlockView } from './model';
 import { localIso, mondayOf, fmtDate } from './dates';
-import { Toaster, toast } from './ui';
+import { toast } from './ui';
 import type { Plan } from './excel/plan';
 import { splitWeeks } from './excel/notation';
 
@@ -67,7 +67,6 @@ export function TrainingLayout() {
           </nav>
         )}
         {body}
-        <Toaster />
       </div>
     </TrainingCtx.Provider>
   );

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api, refreshSession, setAccessToken } from '../../api/client';
+import { useQueryClient } from '@tanstack/react-query';
+import { api, onSessionExpired, refreshSession, setAccessToken } from '../../api/client';
 
 type Status = 'loading' | 'anonymous' | 'authenticated';
 
@@ -13,10 +14,16 @@ const AuthContext = createContext<AuthValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>('loading');
+  const queryClient = useQueryClient();
 
   useEffect(() => {
-    refreshSession().then((ok) => setStatus(ok ? 'authenticated' : 'anonymous'));
-  }, []);
+    // Sin red se entra igual: la sesión no caduca y Entreno funciona sin conexión; la API se reintenta al volver.
+    void refreshSession().then((r) => setStatus(r === 'unauthorized' ? 'anonymous' : 'authenticated'));
+    return onSessionExpired(() => {
+      queryClient.clear();
+      setStatus('anonymous');
+    });
+  }, [queryClient]);
 
   const login = useCallback(async (email: string, password: string) => {
     const { data, error } = await api.POST('/auth/login', { body: { email, password } });
@@ -27,10 +34,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    await api.POST('/auth/logout');
+    await api.POST('/auth/logout').catch(() => undefined);
     setAccessToken(null);
+    queryClient.clear();
     setStatus('anonymous');
-  }, []);
+  }, [queryClient]);
 
   return <AuthContext.Provider value={{ status, login, logout }}>{children}</AuthContext.Provider>;
 }

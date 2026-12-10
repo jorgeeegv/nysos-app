@@ -12,8 +12,9 @@
   font-family: system-ui, -apple-system, 'SF Pro Text', sans-serif;
   -webkit-text-size-adjust: 100%;
 }
+/* Oscuro: por preferencia del sistema salvo que el usuario fije "claro" en Ajustes, o forzado con data-theme="dark". */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #0f172a;
     --surface: #111c33;
     --text: #e2e8f0;
@@ -24,6 +25,18 @@
     --bad: #f87171;
   }
 }
+:root[data-theme='dark'] {
+  --bg: #0f172a;
+  --surface: #111c33;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #1e293b;
+  --accent: #22c55e;
+  --accent-2: #60a5fa;
+  --bad: #f87171;
+  color-scheme: dark;
+}
+:root[data-theme='light'] { color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); }
 h1 { font-size: 1.6rem; margin: 0; }
