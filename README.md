@@ -37,3 +37,13 @@ src/
 - `viewport-fit=cover` + `env(safe-area-inset-*)` para notch y home indicator.
 - La API nunca se cachea en el service worker: los datos siempre vienen frescos.
 - Safari puede borrar el almacenamiento local tras 7 días sin abrir la PWA; no afecta porque los datos viven en el servidor.
+
+## Entreno (Excel del entrenador)
+
+Funciona sin API ni base de datos: el Excel es la fuente de verdad y se guarda en el dispositivo (IndexedDB, `src/features/training/store.ts`).
+
+- **Importar**: se guarda el .xlsx original y se detectan días, ejercicios, pauta y RPE por semana (`excel/plan.ts`).
+- **Registrar**: al finalizar un día se escribe en la columna "Pesos - Repeticiones - @" con el formato del entrenador, una línea por semana: `S2: 60x6 @7 55x8x8 @6 · nota` (`excel/notation.ts`).
+- **Ver/editar**: la hoja se pinta con sus estilos, combinadas y anchos; cualquier celda se puede editar o restaurar.
+- **Exportar/compartir**: se genera el .xlsx original cambiando solo las celdas tocadas (`excel/xlsx.ts`) y se comparte con la hoja del sistema (WhatsApp) o se descarga.
+- **Suplementos**: Omega 3, Multivitamínico y Magnesio por defecto, editables en Ajustes.

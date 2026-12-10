@@ -1,0 +1,339 @@
+import { useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
+import { useBlockView } from './TrainingLayout';
+import {
+  clearSession,
+  exerciseText,
+  finishSession,
+  initialLog,
+  previousFor,
+  saveDraft,
+  scheduledDate,
+  sessionShareText,
+  sessionStatus,
+  subtitleOf,
+  type BlockView,
+  type Previous,
+} from './model';
+import { sessionKey, type ExerciseLog, type SetEntry } from './store';
+import type { PlanDay, PlanExercise } from './excel/plan';
+import { fmtNum, weekTag } from './excel/notation';
+import { fmtDate, localIso } from './dates';
+import { shareTextOnWhatsApp } from './share';
+import { Icon, Sheet, toast, useConfirm } from './ui';
+
+export function SessionPage() {
+  const { view } = useBlockView();
+  const params = useParams({ from: '/entreno/sesion/$week/$day' });
+  const week = Math.min(Math.max(Number(params.week) || 0, 0), view.plan.weekNumbers.length - 1);
+  const day = view.plan.days.find((d) => d.index === Number(params.day));
+  if (!day) return <p className="error">Ese día no existe en el plan.</p>;
+  // La clave reinicia el estado al cambiar de semana o de día.
+  return <SessionEditor key={`${view.block.id}:${week}:${day.index}`} view={view} week={week} day={day} />;
+}
+
+function SessionEditor({ view, week, day }: { view: BlockView; week: number; day: PlanDay }) {
+  const { data } = useBlockView();
+  const navigate = useNavigate();
+  const confirm = useConfirm();
+  const key = sessionKey(week, day.index);
+  const stored = view.block.sessions[key];
+  const status = sessionStatus(view, week, day);
+  const done = status === 'done';
+
+  const [previous] = useState(() => Object.fromEntries(day.exercises.map((e) => [e.row, previousFor(data, view, e, week)])));
+  const [logs, setLogs] = useState<Record<number, ExerciseLog>>(
+    () => stored?.draft ?? Object.fromEntries(day.exercises.map((e) => [e.row, initialLog(view, e, week, previous[e.row] ?? null)])),
+  );
+  const [dirty, setDirty] = useState(Boolean(stored?.draft && done));
+  const [invalid, setInvalid] = useState<Set<string>>(new Set());
+  const [reviewing, setReviewing] = useState(false);
+
+  const total = day.exercises.reduce((a, e) => a + (logs[e.row]?.customText != null ? 1 : (logs[e.row]?.sets.length ?? 0)), 0);
+  const completed = day.exercises.reduce((a, e) => {
+    const l = logs[e.row];
+    if (!l) return a;
+    return a + (l.customText != null ? (l.customText.trim() ? 1 : 0) : l.sets.filter((s) => s.done).length);
+  }, 0);
+
+  function change(row: number, fn: (l: ExerciseLog) => ExerciseLog) {
+    const next = { ...logs, [row]: fn(logs[row]!) };
+    setLogs(next);
+    setDirty(true);
+    saveDraft(view.block.id, week, day.index, next);
+  }
+
+  function review() {
+    const bad = new Set<string>();
+    for (const e of day.exercises) {
+      const l = logs[e.row];
+      if (!l || l.customText != null) continue;
+      l.sets.forEach((s, i) => {
+        if (s.done && !s.reps.trim()) bad.add(`${e.row}:${i}`);
+      });
+    }
+    setInvalid(bad);
+    if (bad.size) toast('Faltan repeticiones en series marcadas');
+    else setReviewing(true);
+  }
+
+  function save() {
+    finishSession(view, week, day, logs, localIso());
+    setReviewing(false);
+    setDirty(false);
+    toast(done ? 'Cambios guardados en el Excel' : 'Entreno guardado en el Excel ✓');
+    if (!done) void navigate({ to: '/entreno' });
+  }
+
+  async function remove() {
+    if (!(await confirm.ask('Borrar registro', `Se borra lo registrado de ${day.label} en ${weekTag(week)}, también en el Excel.`, 'Borrar'))) return;
+    clearSession(view, week, day);
+    toast('Registro borrado');
+    void navigate({ to: '/entreno' });
+  }
+
+  const date = stored?.performedOn ?? scheduledDate(view.block, week, day.index);
+  const sub = subtitleOf(view.block, day);
+  const showBar = !done || dirty;
+
+  return (
+    <section className="stack session">
+      <header className="session-head">
+        <div className="row">
+          <Link to="/entreno" className="back" aria-label="Volver">
+            ‹
+          </Link>
+          <div className="grow">
+            <h1>{day.label}</h1>
+            <p className="muted small">
+              {sub && `${sub} · `}
+              {date ? fmtDate(date, { weekday: 'short', day: 'numeric', month: 'short' }) : `Semana ${view.plan.weekNumbers[week]}`} · {completed}/{total} series
+            </p>
+          </div>
+          <div className="segmented-pill" role="group" aria-label="Semana">
+            {view.plan.weekNumbers.map((_, w) => (
+              <Link key={w} to="/entreno/sesion/$week/$day" params={{ week: String(w), day: String(day.index) }} aria-current={w === week ? 'true' : undefined}>
+                {weekTag(w)}
+              </Link>
+            ))}
+          </div>
+        </div>
+        <div className="progress" aria-hidden="true">
+          <span style={{ transform: `scaleX(${total ? completed / total : 0})` }} />
+        </div>
+      </header>
+
+      {day.exercises.map((e, i) => (
+        <ExerciseCard key={e.row} n={i + 1} ex={e} week={week} log={logs[e.row]!} prev={previous[e.row] ?? null} invalid={invalid} onChange={(fn) => change(e.row, fn)} />
+      ))}
+
+      <div className="row wrap center-row">
+        <button type="button" className="whatsapp" onClick={() => shareTextOnWhatsApp(sessionShareText(view, week, day, logs))}>
+          {Icon.whatsapp} Enviar por WhatsApp
+        </button>
+        {(stored || done) && (
+          <button type="button" className="ghost danger-text" onClick={() => void remove()}>
+            Borrar registro de este día
+          </button>
+        )}
+      </div>
+
+      {showBar && (
+        <div className="action-bar">
+          <button type="button" className="primary block" onClick={review}>
+            {done ? 'Guardar cambios en el Excel' : 'Finalizar entrenamiento'}
+          </button>
+        </div>
+      )}
+
+      <Sheet open={reviewing} onClose={() => setReviewing(false)} title={done ? 'Guardar cambios' : 'Finalizar entrenamiento'}>
+        <p className="muted">Esto se escribirá en la columna de pesos del Excel:</p>
+        <ul className="review-list">
+          {day.exercises.map((e) => {
+            const t = exerciseText(logs[e.row]!);
+            return (
+              <li key={e.row} className={t ? '' : 'empty'}>
+                <span>{e.name}</span>
+                <code>{t ? `${weekTag(week)}: ${t}` : 'sin registrar'}</code>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="sheet-actions">
+          <button type="button" className="primary" onClick={save}>
+            Guardar en el Excel
+          </button>
+          <button type="button" onClick={() => setReviewing(false)}>
+            Seguir editando
+          </button>
+        </div>
+      </Sheet>
+      {confirm.node}
+    </section>
+  );
+}
+
+const onlyDecimal = (v: string) => v.replace(/[^\d.,]/g, '');
+const toNumber = (v: string) => (v.trim() ? Number(v.replace(',', '.')) : null);
+const showNum = (n: number | null) => (n == null ? '' : fmtNum(n));
+
+function ExerciseCard({
+  n,
+  ex,
+  week,
+  log,
+  prev,
+  invalid,
+  onChange,
+}: {
+  n: number;
+  ex: PlanExercise;
+  week: number;
+  log: ExerciseLog;
+  prev: Previous | null;
+  invalid: Set<string>;
+  onChange: (fn: (l: ExerciseLog) => ExerciseLog) => void;
+}) {
+  const repsRefs = useRef<(HTMLInputElement | null)[]>([]);
+  // Texto mientras se escribe ("22," no es aún un número).
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const allDone = log.customText != null ? Boolean(log.customText.trim()) : log.sets.length > 0 && log.sets.every((s) => s.done);
+  const setField = (i: number, patch: Partial<SetEntry>) => onChange((l) => ({ ...l, sets: l.sets.map((s, j) => (j === i ? { ...s, ...patch } : s)) }));
+  const numInput = (i: number, field: 'weightKg' | 'rpe', label: string, placeholder: string) => {
+    const k = `${i}:${field}`;
+    return (
+      <input
+        inputMode="decimal"
+        enterKeyHint="next"
+        aria-label={`Serie ${i + 1}, ${label}`}
+        placeholder={placeholder}
+        value={drafts[k] ?? showNum(log.sets[i]![field])}
+        onChange={(e) => {
+          const v = onlyDecimal(e.target.value);
+          setDrafts((d) => ({ ...d, [k]: v }));
+          const num = toNumber(v);
+          if (num == null || Number.isFinite(num)) setField(i, { [field]: num });
+        }}
+        onBlur={() => setDrafts(({ [k]: _drop, ...rest }) => rest)}
+      />
+    );
+  };
+
+  function toggle(i: number) {
+    const s = log.sets[i]!;
+    if (!s.done && !s.reps.trim()) {
+      repsRefs.current[i]?.focus();
+      toast(s.hint ? `Pon las repeticiones (${s.hint})` : 'Pon las repeticiones');
+      return;
+    }
+    setField(i, { done: !s.done });
+  }
+
+  return (
+    <section className={`card exercise ${allDone ? 'all-done' : ''}`} aria-labelledby={`ex-${ex.row}`}>
+      <div className="row top">
+        <span className="num">{n}</span>
+        <h3 id={`ex-${ex.row}`} className="grow">
+          {ex.name}
+        </h3>
+      </div>
+      <div className="ex-meta">
+        <div>
+          <span className="muted small">Pauta</span>
+          <code>
+            {ex.prescriptions[week] || '—'}
+            {ex.rpes[week] != null && ` · RPE ${fmtNum(ex.rpes[week]!)}`}
+          </code>
+        </div>
+        {prev && (
+          <div>
+            <span className="muted small">{prev.label}</span>
+            <code>{prev.text}</code>
+          </div>
+        )}
+      </div>
+
+      {log.customText == null ? (
+        <>
+          <div className="sets" role="table" aria-label={`Series de ${ex.name}`}>
+            <div className="set-row head" role="row">
+              <span role="columnheader">#</span>
+              <span role="columnheader">kg</span>
+              <span role="columnheader">reps</span>
+              <span role="columnheader">RPE</span>
+              <span role="columnheader">
+                <span className="sr-only">Hecha</span>
+              </span>
+            </div>
+            {log.sets.map((s, i) => (
+              <div key={i} className={`set-row ${s.done ? 'done' : ''}`} role="row">
+                <span className="set-n">{i + 1}</span>
+                {numInput(i, 'weightKg', 'kilos', 'kg')}
+                <input
+                  ref={(el) => {
+                    repsRefs.current[i] = el;
+                  }}
+                  inputMode="numeric"
+                  enterKeyHint="next"
+                  aria-label={`Serie ${i + 1}, repeticiones`}
+                  aria-invalid={invalid.has(`${ex.row}:${i}`) || undefined}
+                  placeholder={s.hint ?? 'reps'}
+                  value={s.reps}
+                  onChange={(e) => setField(i, { reps: e.target.value.replace(/[^\d+]/g, '') })}
+                />
+                {numInput(i, 'rpe', 'RPE', '@')}
+                <button type="button" className="check" aria-pressed={s.done} aria-label={`Serie ${i + 1} hecha`} onClick={() => toggle(i)}>
+                  {Icon.check}
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="row">
+            <button
+              type="button"
+              className="small"
+              onClick={() =>
+                onChange((l) => {
+                  const last = l.sets.at(-1);
+                  return { ...l, sets: [...l.sets, { weightKg: last?.weightKg ?? null, reps: last?.reps ?? '', rpe: last?.rpe ?? null, done: false, ...(last?.hint ? { hint: last.hint } : {}) }] };
+                })
+              }
+            >
+              + Serie
+            </button>
+            {log.sets.length > 0 && (
+              <button type="button" className="small ghost" onClick={() => onChange((l) => ({ ...l, sets: l.sets.slice(0, -1) }))}>
+                − Quitar última
+              </button>
+            )}
+          </div>
+          <textarea
+            rows={1}
+            placeholder="Nota para el entrenador (opcional)"
+            value={log.note}
+            onChange={(e) => onChange((l) => ({ ...l, note: e.target.value.replace(/\n/g, ' ') }))}
+          />
+          <button type="button" className="excel-preview" onClick={() => onChange((l) => ({ ...l, customText: exerciseText(l) }))} aria-label="Editar el texto que va al Excel">
+            <span className="tag">Excel</span>
+            <code>{exerciseText(log) || <span className="muted">marca las series hechas</span>}</code>
+            <span className="muted small">Editar</span>
+          </button>
+        </>
+      ) : (
+        <div className="stack-sm">
+          <textarea
+            value={log.customText}
+            placeholder="Texto que irá al Excel"
+            onChange={(e) => onChange((l) => ({ ...l, customText: e.target.value.replace(/\n/g, ' ') }))}
+          />
+          <div className="row between">
+            <span className="muted small">Texto a mano para la celda {ex.logRef}</span>
+            <button type="button" className="small" onClick={() => onChange((l) => ({ ...l, customText: null }))}>
+              Usar las series
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,104 @@
+import { useSyncExternalStore } from 'react';
+import { get, set } from 'idb-keyval';
+import type { CellEdits } from './excel/xlsx';
+
+/**
+ * Datos de Entreno guardados solo en este dispositivo (IndexedDB), sin pasar por la API.
+ * El Excel del entrenador es la fuente de verdad: se guarda el original y las celdas cambiadas,
+ * y lo registrado se escribe en su columna "Pesos - Repeticiones - @".
+ */
+
+export type SetEntry = { weightKg: number | null; reps: string; rpe: number | null; done: boolean; hint?: string };
+export type ExerciseLog = { sets: SetEntry[]; note: string; customText: string | null };
+export type SessionState = {
+  status: 'in_progress' | 'done';
+  /** Fecha en que se entrenó (YYYY-MM-DD). */
+  performedOn: string | null;
+  /** Borrador mientras está en curso, por fila del Excel. Al finalizar se escribe en el Excel y se borra. */
+  draft?: Record<number, ExerciseLog>;
+};
+
+export type StoredBlock = {
+  id: string;
+  fileName: string;
+  importedAt: string;
+  original: Uint8Array;
+  /** Celdas cambiadas respecto al original (registro y ediciones a mano). */
+  edits: CellEdits;
+  /** Lunes (o el día que sea) de la primera semana del bloque. */
+  startDate: string;
+  /** 7 posiciones, lunes = 0: índice de día del plan o null = descanso. */
+  schedule: (number | null)[];
+  subtitles: Record<number, string>;
+  /** Clave `${semana}:${día}`. */
+  sessions: Record<string, SessionState>;
+};
+
+export type Supplement = { id: string; name: string; emoji: string; dose: string };
+
+export type TrainingData = {
+  version: 1;
+  blocks: StoredBlock[];
+  activeId: string | null;
+  supplements: Supplement[];
+  /** Día (YYYY-MM-DD) → ids de suplementos tomados. */
+  intakes: Record<string, string[]>;
+};
+
+const KEY = 'nysos/entreno/v1';
+
+export const DEFAULT_SUPPLEMENTS: Supplement[] = [
+  { id: 'omega3', name: 'Omega 3', emoji: '🐟', dose: '' },
+  { id: 'multivitaminico', name: 'Multivitamínico', emoji: '💊', dose: '' },
+  { id: 'magnesio', name: 'Magnesio', emoji: '🌙', dose: '' },
+];
+
+const empty = (): TrainingData => ({ version: 1, blocks: [], activeId: null, supplements: DEFAULT_SUPPLEMENTS, intakes: {} });
+
+type State = { status: 'loading' } | { status: 'ready'; data: TrainingData } | { status: 'error'; message: string };
+
+let state: State = { status: 'loading' };
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+let saving: Promise<unknown> = Promise.resolve();
+
+async function load() {
+  try {
+    const stored = await get<TrainingData>(KEY);
+    state = { status: 'ready', data: stored?.version === 1 ? { ...empty(), ...stored } : empty() };
+    // Pide al navegador que no borre estos datos por falta de espacio (Safari los purga si no).
+    void navigator.storage?.persist?.().catch(() => {});
+  } catch {
+    state = { status: 'error', message: 'No se puede abrir el almacenamiento del navegador (¿modo privado?).' };
+  }
+  emit();
+}
+
+if (typeof indexedDB !== 'undefined') void load();
+
+/** Aplica un cambio y lo guarda en IndexedDB (las escrituras se encadenan en orden). */
+export function update(fn: (d: TrainingData) => TrainingData) {
+  if (state.status !== 'ready') return;
+  const data = fn(state.data);
+  state = { status: 'ready', data };
+  emit();
+  saving = saving.then(() => set(KEY, data)).catch(() => alert('No se ha podido guardar en el dispositivo (¿almacenamiento lleno?).'));
+}
+
+export function updateBlock(id: string, fn: (b: StoredBlock) => StoredBlock) {
+  update((d) => ({ ...d, blocks: d.blocks.map((b) => (b.id === id ? fn(b) : b)) }));
+}
+
+export const sessionKey = (week: number, day: number) => `${week}:${day}`;
+
+export function useTrainingStore(): State {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => state,
+  );
+}
+
+export const activeBlock = (d: TrainingData) => d.blocks.find((b) => b.id === d.activeId) ?? d.blocks.at(-1) ?? null;
