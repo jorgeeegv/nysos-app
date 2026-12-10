@@ -17,6 +17,7 @@ export function LoginPage() {
   return (
     <main className="screen center">
       <form className="card stack" onSubmit={onSubmit} aria-labelledby="login-title">
+        <img src="/logo.svg" alt="" width="64" height="64" style={{ borderRadius: 16 }} />
         <h1 id="login-title">NySo's</h1>
         <label className="field">
           Usuario o email
