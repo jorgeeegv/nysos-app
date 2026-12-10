@@ -19,12 +19,12 @@ export function LoginPage() {
       <form className="card stack" onSubmit={onSubmit} aria-labelledby="login-title">
         <h1 id="login-title">NySo's</h1>
         <label className="field">
-          Email
-          <input name="email" type="email" autoComplete="username" required />
+          Usuario o email
+          <input name="email" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
         </label>
         <label className="field">
           Contraseña
-          <input name="password" type="password" autoComplete="current-password" minLength={12} required />
+          <input name="password" type="password" autoComplete="current-password" required />
         </label>
         {error && (
           <p role="alert" className="error">
