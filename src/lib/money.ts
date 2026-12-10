@@ -13,3 +13,21 @@ export function parseEurosToCents(input: string): number | null {
 
 export const currentMonth = () => new Date().toISOString().slice(0, 7);
 export const today = () => new Date().toISOString().slice(0, 10);
+
+const eur0 = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+/** Importe redondeado a euros, para cifras protagonistas. */
+export const formatEuros = (cents: number) => eur0.format(Math.round(cents / 100));
+/** Céntimos → texto editable ("1234,5"). */
+export const centsToInput = (cents: number) => (cents / 100).toLocaleString('es-ES', { maximumFractionDigits: 2, useGrouping: false });
+export const monthLabel = (month: string, opts: Intl.DateTimeFormatOptions = { month: 'long' }) =>
+  new Date(`${month}-01T12:00:00`).toLocaleDateString('es-ES', opts);
+export function shiftMonth(month: string, delta: number) {
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return d.toISOString().slice(0, 7);
+}
+export const daysInMonth = (month: string) => {
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+};
+export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

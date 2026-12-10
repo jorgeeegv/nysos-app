@@ -18,6 +18,7 @@
     "@xmldom/xmldom": "^0.9.12",
     "fflate": "^0.8.4",
     "idb-keyval": "^6.3.0",
+    "lucide-react": "^1.89.0",
     "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
