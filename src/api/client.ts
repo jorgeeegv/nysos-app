@@ -6,21 +6,41 @@ import type { paths } from './schema';
  * browser sends automatically to /api/auth/refresh (same origin, SameSite=Strict).
  */
 let accessToken: string | null = null;
-let refreshing: Promise<boolean> | null = null;
+
+/**
+ * ok: sesión renovada. unauthorized: la sesión ya no vale (cerrada en Ajustes, contraseña cambiada o robo detectado).
+ * offline: sin red o servidor caído; la sesión sigue y se reintenta luego (no se echa al usuario).
+ */
+export type RefreshResult = 'ok' | 'unauthorized' | 'offline';
+let refreshing: Promise<RefreshResult> | null = null;
+
+const expiredListeners = new Set<() => void>();
+/** Avisa cuando el servidor da la sesión por terminada para volver al login. */
+export function onSessionExpired(fn: () => void) {
+  expiredListeners.add(fn);
+  return () => {
+    expiredListeners.delete(fn);
+  };
+}
 
 export const setAccessToken = (token: string | null) => {
   accessToken = token;
 };
 
-export async function refreshSession(): Promise<boolean> {
+export async function refreshSession(): Promise<RefreshResult> {
   refreshing ??= fetch('/api/auth/refresh', { method: 'POST', credentials: 'same-origin' })
-    .then(async (res) => {
-      if (!res.ok) return false;
+    .then(async (res): Promise<RefreshResult> => {
+      if (res.status === 401) {
+        setAccessToken(null);
+        expiredListeners.forEach((l) => l());
+        return 'unauthorized';
+      }
+      if (!res.ok) return 'offline';
       const body = (await res.json()) as { accessToken: string };
       setAccessToken(body.accessToken);
-      return true;
+      return 'ok';
     })
-    .catch(() => false)
+    .catch((): RefreshResult => 'offline')
     .finally(() => {
       refreshing = null;
     });
@@ -34,7 +54,7 @@ const auth: Middleware = {
   },
   async onResponse({ request, response }) {
     if (response.status !== 401 || request.url.includes('/auth/')) return response;
-    if (!(await refreshSession())) return response;
+    if ((await refreshSession()) !== 'ok') return response;
     const retry = new Request(request);
     retry.headers.set('Authorization', `Bearer ${accessToken}`);
     return fetch(retry);
