@@ -9,12 +9,18 @@ import { activeBlock, useTrainingStore } from '../training/store';
 import { dayTitle, toggleIntake, viewOf, weekSummary, type BlockView } from '../training/model';
 import { WEEKDAYS, WEEKDAYS_SHORT, addDaysIso, fmtDate, localIso } from '../training/dates';
 import { weekTag } from '../training/excel/notation';
+import { useGarminAutoSync } from './useGarminAutoSync';
 
 const STEP_GOAL = 10_000;
 const fmtSleep = (s: number) => `${Math.floor(s / 3600)}h ${String(Math.round((s % 3600) / 60)).padStart(2, '0')}m`;
 
 function useGarminToday(today: string) {
-  const status = useQuery({ queryKey: ['garmin-status'], queryFn: async () => (await api.GET('/integrations/garmin')).data, staleTime: 60_000 });
+  const status = useQuery({
+    queryKey: ['garmin-status'],
+    queryFn: async () => (await api.GET('/integrations/garmin')).data,
+    staleTime: 60_000,
+    refetchInterval: (q) => (q.state.data?.syncing ? 3000 : false),
+  });
   const range = { from: addDaysIso(today, -6), to: today };
   const daily = useQuery({
     queryKey: ['training-daily', range, status.data?.lastSyncAt],
@@ -26,6 +32,7 @@ function useGarminToday(today: string) {
 }
 
 export function FitnessPanel() {
+  useGarminAutoSync();
   const today = localIso();
   const store = useTrainingStore();
   const data = store.status === 'ready' ? store.data : null;
