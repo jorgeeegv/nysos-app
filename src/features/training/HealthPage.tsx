@@ -15,7 +15,7 @@ const fmtKm = (m: number | null) => (m ? `${(m / 1000).toLocaleString('es-ES', {
 const fmtDateTime = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) : 'nunca';
 
-export function TrainingPage() {
+export function HealthPage() {
   const qc = useQueryClient();
   const status = useQuery({
     queryKey: ['garmin-status'],
@@ -63,7 +63,7 @@ export function TrainingPage() {
   return (
     <section className="stack">
       <header className="row between">
-        <h1>Entrenamiento</h1>
+        <h2>Salud · Garmin</h2>
         <button type="button" onClick={() => syncNow.mutate()} disabled={syncNow.isPending}>
           {syncNow.isPending ? 'Sincronizando…' : 'Sincronizar'}
         </button>
@@ -159,7 +159,7 @@ function ConnectGarmin({ onConnected }: { onConnected: () => void }) {
 
   return (
     <section className="stack">
-      <h1>Entrenamiento</h1>
+      <h2>Salud · Garmin</h2>
       <form className="card stack" onSubmit={onSubmit}>
         <h2>Conectar Garmin</h2>
         <ol className="muted steps">

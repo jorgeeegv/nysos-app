@@ -3,7 +3,14 @@ import { useAuth } from './features/auth/AuthContext';
 import { LoginPage } from './features/auth/LoginPage';
 import { FinancePage } from './features/finance/FinancePage';
 import { SimulatorPage } from './features/simulator/SimulatorPage';
-import { TrainingPage } from './features/training/TrainingPage';
+import { TrainingLayout } from './features/training/TrainingLayout';
+import { HomePage } from './features/training/HomePage';
+import { PlanPage } from './features/training/PlanPage';
+import { SessionPage } from './features/training/SessionPage';
+import { ExcelPage } from './features/training/ExcelPage';
+import { SettingsPage } from './features/training/SettingsPage';
+import { HealthPage } from './features/training/HealthPage';
+import './features/training/training.css';
 
 function Shell() {
   const { logout } = useAuth();
@@ -23,10 +30,18 @@ function Shell() {
 }
 
 const rootRoute = createRootRoute({ component: Shell });
+const trainingRoute = createRoute({ getParentRoute: () => rootRoute, path: '/entreno', component: TrainingLayout });
 const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: '/', component: FinancePage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/simulador', component: SimulatorPage }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/entreno', component: TrainingPage }),
+  trainingRoute.addChildren([
+    createRoute({ getParentRoute: () => trainingRoute, path: '/', component: HomePage }),
+    createRoute({ getParentRoute: () => trainingRoute, path: 'plan', component: PlanPage }),
+    createRoute({ getParentRoute: () => trainingRoute, path: 'sesion/$week/$day', component: SessionPage }),
+    createRoute({ getParentRoute: () => trainingRoute, path: 'excel', component: ExcelPage }),
+    createRoute({ getParentRoute: () => trainingRoute, path: 'ajustes', component: SettingsPage }),
+    createRoute({ getParentRoute: () => trainingRoute, path: 'salud', component: HealthPage }),
+  ]),
 ]);
 const router = createRouter({ routeTree });
 
