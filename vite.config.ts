@@ -2,6 +2,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const apiProxy = { target: 'http://localhost:3000', rewrite: (p: string) => p.replace(/^\/api/, '') };
+
 export default defineConfig({
   plugins: [
     react(),
@@ -30,9 +32,6 @@ export default defineConfig({
       },
     }),
   ],
-  server: {
-    proxy: {
-      '/api': { target: 'http://localhost:3000', rewrite: (p) => p.replace(/^\/api/, '') },
-    },
-  },
+  server: { proxy: { '/api': apiProxy } },
+  preview: { proxy: { '/api': apiProxy } },
 });

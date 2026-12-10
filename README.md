@@ -8,11 +8,15 @@ Stack: React 19 · Vite 8 · vite-plugin-pwa (Workbox) · TanStack Router y Quer
 ## Desarrollo
 
 ```bash
-pnpm install
-pnpm dev            # http://localhost:5173, /api se proxifica a nysos-api en :3000
-pnpm test
-pnpm api:types      # regenera src/api/schema.d.ts desde ../nysos-api/openapi.json
+make install
+make dev            # http://localhost:5173, /api se proxifica a nysos-api en :3000
+make check          # lint + tipos + tests
+make api-types      # regenera src/api/schema.d.ts desde ../nysos-api/openapi.json
 ```
+
+Entorno completo (Postgres + API + worker + PWA): `make dev` en `nysos-infra`.
+Desde el iPhone en tu Wi-Fi puedes abrir `http://<ip-de-tu-mac>:5173` para probar la interfaz;
+instalarla como PWA requiere HTTPS, así que eso se prueba ya en el VPS.
 
 Este repo no necesita secretos: la PWA no guarda claves. La sesión usa un access token
 en memoria y un refresh token en cookie `HttpOnly` emitida por la API (mismo dominio).

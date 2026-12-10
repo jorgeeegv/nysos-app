@@ -70,3 +70,5 @@ button:disabled { opacity: 0.6; }
 .row > .field { min-width: 0; }
 .field input:not([type='radio']) { width: 100%; min-width: 0; }
 input[type='date'], input[type='month'] { -webkit-appearance: none; appearance: none; min-height: 46px; }
+.chart-title { font-size: 0.95rem; margin: 8px 8px 0; }
+.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
