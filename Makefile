@@ -1,3 +1,4 @@
+SHELL := bash
 # nysos-app: la PWA no necesita secretos. La API se proxifica en /api hacia http://localhost:3000.
 .DEFAULT_GOAL := help
 .PHONY: help install dev test lint typecheck check build preview api-types
