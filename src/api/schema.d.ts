@@ -1380,6 +1380,7 @@ export interface paths {
                             keyExpiresAt: string | null;
                             lastSyncAt: string | null;
                             lastError: string | null;
+                            managedByDoppler: boolean;
                         };
                     };
                 };
@@ -1413,11 +1414,23 @@ export interface paths {
                             keyExpiresAt: string | null;
                             lastSyncAt: string | null;
                             lastError: string | null;
+                            managedByDoppler: boolean;
                         };
                     };
                 };
                 /** @description Default Response */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1440,11 +1453,22 @@ export interface paths {
             requestBody?: never;
             responses: {
                 /** @description Default Response */
-                200: {
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
                 };
             };
         };
