@@ -1381,6 +1381,8 @@ export interface paths {
                             lastSyncAt: string | null;
                             lastError: string | null;
                             managedByDoppler: boolean;
+                            syncing: boolean;
+                            nextSyncAt: string | null;
                         };
                     };
                 };
@@ -1415,6 +1417,8 @@ export interface paths {
                             lastSyncAt: string | null;
                             lastError: string | null;
                             managedByDoppler: boolean;
+                            syncing: boolean;
+                            nextSyncAt: string | null;
                         };
                     };
                 };
@@ -1493,13 +1497,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        days?: number;
-                    };
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Default Response */
                 200: {
@@ -1508,10 +1506,24 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            days: number;
-                            activities: number;
-                            files: number;
-                            error?: string;
+                            started: boolean;
+                            /** @enum {string} */
+                            reason: "started" | "fresh" | "running" | "rate_limited";
+                            nextSyncAt: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            started: boolean;
+                            /** @enum {string} */
+                            reason: "started" | "fresh" | "running" | "rate_limited";
+                            nextSyncAt: string | null;
                         };
                     };
                 };
