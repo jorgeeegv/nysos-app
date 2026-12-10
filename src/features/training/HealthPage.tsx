@@ -50,6 +50,16 @@ export function HealthPage() {
   });
 
   if (status.isLoading) return <section className="stack" aria-busy="true" />;
+  if (!connected && status.data?.managedByDoppler)
+    return (
+      <section className="card stack">
+        <h2>Salud · Garmin</h2>
+        <p className="muted">
+          La clave de Garmin está en Doppler (<code>GARMIN_API_KEY</code>) pero aún no está asociada a tu usuario. Si tienes varios
+          usuarios, define <code>GARMIN_USER</code>; se aplica al reiniciar la API o en la próxima sincronización (cada 30 min).
+        </p>
+      </section>
+    );
   if (!connected) return <ConnectGarmin onConnected={() => qc.invalidateQueries({ queryKey: ['garmin-status'] })} />;
 
   const last = daily.data?.at(-1);
@@ -71,6 +81,7 @@ export function HealthPage() {
       <p className="muted">
         Última sincronización: {synced ? fmtDateTime(status.data!.lastSyncAt) : 'importando los últimos 30 días…'}
         {status.data?.keyExpiresAt && ` · La clave caduca el ${new Date(status.data.keyExpiresAt).toLocaleDateString('es-ES')}`}
+        {status.data?.managedByDoppler && ' · Clave gestionada en Doppler'}
       </p>
       {(status.data?.lastError || syncNow.error) && (
         <p role="alert" className="error">
