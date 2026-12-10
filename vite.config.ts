@@ -13,10 +13,10 @@ export default defineConfig({
       manifest: {
         name: "NySo's",
         short_name: "NySo's",
-        description: 'Entrenamiento y economía personal',
+        description: 'Objetivos, finanzas y fitness personal',
         lang: 'es-ES',
-        theme_color: '#0f172a',
-        background_color: '#0f172a',
+        theme_color: '#0a0a0b',
+        background_color: '#0a0a0b',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',

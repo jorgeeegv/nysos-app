@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 export type ThemePreference = 'system' | 'light' | 'dark';
 
 const KEY = 'nysos/theme';
-const BAR = { light: '#f8fafc', dark: '#0f172a' } as const;
+const BAR = { light: '#f4f4f1', dark: '#0a0a0b' } as const;
 const listeners = new Set<() => void>();
 const media = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
 
@@ -27,7 +27,7 @@ export function applyTheme(pref: ThemePreference = current) {
   const root = document.documentElement;
   if (pref === 'system') delete root.dataset.theme;
   else root.dataset.theme = pref;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR[resolvedTheme(pref)]);
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', BAR[resolvedTheme(pref)]));
 }
 
 export function setTheme(pref: ThemePreference) {

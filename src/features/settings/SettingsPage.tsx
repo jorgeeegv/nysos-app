@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react';
+import { Camera } from 'lucide-react';
+import { removeAvatar, saveAvatar, useAvatar } from '../../lib/avatar';
 import { Link } from '@tanstack/react-router';
 import { useAuth } from '../auth/AuthContext';
 import { useThemePreference, type ThemePreference } from '../../lib/theme';
@@ -37,12 +39,11 @@ export function SettingsPage() {
 
   return (
     <section className="training settings">
-      <header className="profile-head">
-        <span className="avatar" aria-hidden="true">
-          {initials(account.data)}
-        </span>
+      <p className="eyebrow">Cuenta</p>
+      <header className="profile-card card">
+        <AvatarPicker fallback={initials(account.data)} />
         <span className="break">
-          <h1>{account.data?.displayName || 'Ajustes'}</h1>
+          <h1>{account.data?.displayName || 'Tu cuenta'}</h1>
           <p className="muted small">{account.data?.email ?? (account.isError ? 'Sin conexión' : ' ')}</p>
         </span>
       </header>
@@ -56,11 +57,45 @@ export function SettingsPage() {
         Cerrar sesión
       </button>
       <p className="muted small center-text">
-        La sesión no caduca: sigues dentro hasta que la cierres tú o la cierres desde otro dispositivo.
+        Tu foto de perfil se guarda solo en este dispositivo. La sesión no caduca: sigues dentro hasta que la cierres tú o la cierres desde otro dispositivo.
         {account.data && ` Cuenta creada el ${fmtDate(account.data.createdAt.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' })}.`}
       </p>
       {confirm.node}
     </section>
+  );
+}
+
+/** Foto de perfil: se elige con la cámara o la galería y se guarda solo en este dispositivo. */
+function AvatarPicker({ fallback }: { fallback: string }) {
+  const photo = useAvatar();
+  const [busy, setBusy] = useState(false);
+  async function onPick(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    try {
+      await saveAvatar(file);
+      toast('Foto actualizada en este dispositivo');
+    } catch {
+      toast('No se ha podido usar esa imagen');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="avatar-picker">
+      <label className="avatar lg" aria-busy={busy}>
+        {photo ? <img src={photo} alt="" /> : <span aria-hidden="true">{fallback}</span>}
+        <input type="file" accept="image/*" className="sr-only" aria-label="Cambiar foto de perfil" onChange={(e) => void onPick(e.target.files?.[0])} />
+        <span className="avatar-badge" aria-hidden="true">
+          <Camera size={16} />
+        </span>
+      </label>
+      {photo && (
+        <button type="button" className="small ghost" onClick={() => void removeAvatar()}>
+          Quitar
+        </button>
+      )}
+    </div>
   );
 }
 

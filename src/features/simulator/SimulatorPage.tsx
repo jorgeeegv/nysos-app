@@ -84,8 +84,8 @@ export function SimulatorPage() {
             <YAxis tickFormatter={(v) => `${Math.round(Number(v) / 1000)}k`} width={52} />
             <Tooltip formatter={(v) => formatCents(Number(v) * 100)} labelFormatter={(y) => `Año ${y}`} />
             <Legend />
-            <Line type="monotone" dataKey="nominal" name="Nominal" stroke="var(--accent)" strokeWidth={2} dot={false} />
-            <Line type="monotone" dataKey="real" name="Real" stroke="var(--accent-2)" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="nominal" name="Nominal" stroke="var(--chart)" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="real" name="Real" stroke="var(--text-2)" strokeWidth={2} dot={false} />
             <Line type="monotone" dataKey="aportado" name="Aportado" stroke="var(--muted)" strokeDasharray="4 4" dot={false} />
           </LineChart>
         </ResponsiveContainer>

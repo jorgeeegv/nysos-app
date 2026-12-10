@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, useState } from 'react';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
+import { ChevronLeft } from 'lucide-react';
 import { activeBlock, useTrainingStore, type TrainingData } from './store';
 import { importBlock, readExcel, viewOf, type BlockView } from './model';
 import { localIso, mondayOf, fmtDate } from './dates';
@@ -24,10 +25,9 @@ export function useBlockView(): Ctx & { view: BlockView } {
 }
 
 const TABS = [
-  { to: '/entreno', label: 'Inicio', exact: true },
+  { to: '/entreno', label: 'Semana', exact: true },
   { to: '/entreno/plan', label: 'Plan' },
   { to: '/entreno/excel', label: 'Excel' },
-  { to: '/entreno/salud', label: 'Salud' },
   { to: '/entreno/ajustes', label: 'Ajustes' },
 ] as const;
 
@@ -35,7 +35,7 @@ export function TrainingLayout() {
   const store = useTrainingStore();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const inSession = path.startsWith('/entreno/sesion');
-  const needsBlock = !['/entreno/salud', '/entreno/ajustes'].some((p) => path.startsWith(p));
+  const needsBlock = !path.startsWith('/entreno/ajustes');
 
   const data = store.status === 'ready' ? store.data : null;
   const block = data ? activeBlock(data) : null;
@@ -59,6 +59,9 @@ export function TrainingLayout() {
       <div className="training">
         {!inSession && (
           <nav className="subnav" aria-label="Entreno">
+            <Link to="/fitness" className="subnav-back" aria-label="Volver a Fitness">
+              <ChevronLeft size={18} /> Fitness
+            </Link>
             {TABS.map((t) => (
               <Link key={t.to} to={t.to} activeOptions={{ exact: 'exact' in t }}>
                 {t.label}

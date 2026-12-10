@@ -100,8 +100,8 @@ export function HealthPage() {
                 <YAxis width={36} domain={['auto', 'auto']} />
                 <Tooltip />
                 <Legend />
-                <Line type="monotone" dataKey="fcReposo" name="FC reposo (ppm)" stroke="var(--bad)" strokeWidth={2} dot={false} connectNulls />
-                <Line type="monotone" dataKey="hrv" name="HRV (ms)" stroke="var(--accent-2)" strokeWidth={2} dot={false} connectNulls />
+                <Line type="monotone" dataKey="fcReposo" name="FC reposo (ppm)" stroke="var(--chart)" strokeWidth={2} dot={false} connectNulls />
+                <Line type="monotone" dataKey="hrv" name="HRV (ms)" stroke="var(--text-2)" strokeWidth={2} dot={false} connectNulls />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -113,7 +113,7 @@ export function HealthPage() {
                 <XAxis dataKey="day" minTickGap={24} />
                 <YAxis width={44} tickFormatter={(v) => `${Math.round(Number(v) / 1000)}k`} />
                 <Tooltip formatter={(v) => Number(v).toLocaleString('es-ES')} />
-                <Bar dataKey="pasos" name="Pasos" fill="var(--accent)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="pasos" name="Pasos" fill="var(--chart)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
