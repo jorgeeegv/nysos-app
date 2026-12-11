@@ -6,6 +6,7 @@ import { update, type Supplement } from './store';
 import { WEEKDAYS, WEEKDAYS_SHORT, fmtDate, localIso } from './dates';
 import { SubHeader } from '../../ui/Tile';
 import { Ring } from '../../ui/Meter';
+import { PushCard, ReminderTimeInput } from './reminders/ui';
 
 /** Suplementos: marcar lo de hoy, ver la semana y editar la lista. Solo en el dispositivo. */
 export function SupplementsPage() {
@@ -97,6 +98,7 @@ export function SupplementsPage() {
         </section>
       )}
 
+      <PushCard />
       <SupplementsEditor supplements={data.supplements} />
     </section>
   );
@@ -121,6 +123,7 @@ export function SupplementsEditor({ supplements }: { supplements: Supplement[] }
               <X size={18} />
             </button>
             <input aria-label={`Dosis de ${s.name}`} className="supp-edit-dose" placeholder="Dosis" value={s.dose} onChange={(e) => patchSupplement(s.id, { dose: e.target.value })} />
+            <ReminderTimeInput supplement={s} />
           </li>
         ))}
       </ul>

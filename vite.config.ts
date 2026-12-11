@@ -29,6 +29,8 @@ export default defineConfig({
       workbox: {
         // App shell is precached; API data is never cached by the service worker (always fresh, auth-scoped).
         navigateFallbackDenylist: [/^\/api\//],
+        // Recordatorios: manejo de push y de los toques en la notificación (public/push-sw.js).
+        importScripts: ['push-sw.js'],
       },
     }),
   ],
