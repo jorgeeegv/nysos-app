@@ -10,6 +10,7 @@ import { exportFile, viewOf } from '../training/model';
 import { fmtDate } from '../training/dates';
 import { shareFile } from '../training/share';
 import { toast, useConfirm } from '../training/ui';
+import { FinanceAlertsCard } from './FinanceAlertsCard';
 import {
   ApiError,
   deviceLabel,
@@ -22,7 +23,7 @@ import {
   type Account,
 } from './account';
 
-/** Ajustes del usuario: perfil, apariencia, plantilla de Entreno, seguridad y salir. */
+/** Ajustes del usuario: perfil, apariencia, plantilla de Entreno, finanzas, seguridad y salir. */
 export function SettingsPage() {
   const account = useAccount();
   const { logout } = useAuth();
@@ -51,6 +52,7 @@ export function SettingsPage() {
       {account.data ? <ProfileCard key={`${account.data.displayName}|${account.data.email}`} account={account.data} /> : account.isError && <p className="card muted small">No se pueden cargar tus datos sin conexión.</p>}
       <AppearanceCard />
       <TemplateCard />
+      <FinanceAlertsCard />
       <SecurityCard />
 
       <button type="button" className="danger block" onClick={() => void onLogout()}>
