@@ -1,0 +1,12 @@
+[
+  {
+    "source": "/api/<*>",
+    "target": "https://141-94-220-4.sslip.io/api/<*>",
+    "status": "200"
+  },
+  {
+    "source": "</^[^.]+$|\\.(?!(css|gif|ico|jpg|jpeg|js|json|map|png|svg|txt|webp|webmanifest|woff|woff2|ttf)$)([^.]+$)/>",
+    "target": "/index.html",
+    "status": "200"
+  }
+]
