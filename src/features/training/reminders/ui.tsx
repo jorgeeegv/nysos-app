@@ -34,7 +34,7 @@ const COPY: Record<PushState, { title: string; text: string }> = {
 };
 
 /** Estado de las notificaciones en este dispositivo, con el botón para activarlas (debe ser un toque del usuario). */
-export function PushCard() {
+export function PushCard({ copy }: { copy?: Partial<Record<PushState, { title: string; text: string }>> } = {}) {
   const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -52,7 +52,7 @@ export function PushCard() {
       setBusy(false);
     }
   };
-  const { title, text } = COPY[state];
+  const { title, text } = copy?.[state] ?? COPY[state];
   const Icon = state === 'on' ? BellRing : state === 'off' ? Bell : BellOff;
 
   return (

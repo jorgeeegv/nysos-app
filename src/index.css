@@ -417,3 +417,21 @@ button.card.box.ink, button.card.box.accent { border-color: transparent; }
 }
 .avatar-picker label:focus-within { outline: 2px solid var(--text); outline-offset: 3px; }
 .back-link { align-self: flex-start; padding-left: 4px !important; margin-left: -6px; }
+
+/* Finanzas: movimientos que entran solos (Atajos de iOS) */
+.danger-text { color: var(--bad); }
+.pending-card { border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.tx-open { all: unset; cursor: pointer; display: block; text-align: left; }
+.tx-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.tx-pending { color: var(--text); font-weight: 600; }
+.field select { width: 100%; }
+.switch-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.switch-row + .switch-row { border-top: 1px solid var(--hairline); }
+.switch-row input[type='checkbox'] { appearance: none; flex: none; width: 46px; height: 28px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); position: relative; cursor: pointer; transition: background 0.15s; }
+.switch-row input[type='checkbox']::after { content: ''; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); transition: transform 0.15s; }
+.switch-row input[type='checkbox']:checked { background: var(--accent); border-color: var(--accent); }
+.switch-row input[type='checkbox']:checked::after { transform: translateX(18px); }
+.switch-row input[type='checkbox']:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.token-box { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; word-break: break-all; padding: 10px 12px; border-radius: var(--radius-sm, 10px); background: var(--surface-2); user-select: all; }
+.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
+.steps code { font-size: 0.8rem; background: var(--surface-2); padding: 1px 5px; border-radius: 5px; }

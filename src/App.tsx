@@ -108,7 +108,13 @@ const trainingRoute = createRoute({ getParentRoute: () => rootRoute, path: '/ent
 const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: '/', beforeLoad: go('/objetivos') }),
   createRoute({ getParentRoute: () => rootRoute, path: '/objetivos', component: GoalsPage }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/finanzas', component: FinancePanel }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/finanzas',
+    // ?revisar=<id> llega desde el aviso push de un movimiento nuevo.
+    validateSearch: (s: Record<string, unknown>): { revisar?: string } => (typeof s.revisar === 'string' && /^[0-9a-f-]{36}$/i.test(s.revisar) ? { revisar: s.revisar } : {}),
+    component: FinancePanel,
+  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/finanzas/movimientos',

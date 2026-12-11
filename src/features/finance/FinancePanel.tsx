@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { Area, AreaChart, CartesianGrid, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, LineChart as LineIcon, PiggyBank, Plus, SlidersHorizontal, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, Inbox, LineChart as LineIcon, PiggyBank, Plus, SlidersHorizontal, Wallet } from 'lucide-react';
 import { capitalize, currentMonth, daysInMonth, formatCents, formatEuros, formatPct, monthLabel, shiftMonth, today } from '../../lib/money';
 import { Meter } from '../../ui/Meter';
 import { ButtonTile, PageHead, Tile } from '../../ui/Tile';
-import { useBudget, useSummary, useTransactions } from './data';
+import { useBudget, useConfirmAll, usePending, useSummary, useTransactions, type Transaction } from './data';
 import { BudgetFlow, TransactionFlow } from './flows';
+import { ReviewSheet } from './ReviewSheet';
+import { toast } from '../training/ui';
 
 export function FinancePanel() {
   const [month, setMonth] = useState(currentMonth());
@@ -14,6 +16,17 @@ export function FinancePanel() {
   const budget = useBudget();
   const summary = useSummary(month);
   const txs = useTransactions(month);
+  const pending = usePending();
+  // El aviso push abre /finanzas?revisar=<id>: se abre la revisión de ese movimiento.
+  const { revisar } = useSearch({ strict: false }) as { revisar?: string };
+  const navigate = useNavigate();
+  const [reviewId, setReviewId] = useState<string | null>(null);
+  const openId = reviewId ?? revisar ?? null;
+  const reviewing = openId ? (pending.data?.find((t) => t.id === openId) ?? null) : null;
+  const closeReview = () => {
+    setReviewId(null);
+    if (revisar) void navigate({ to: '/finanzas', search: {}, replace: true });
+  };
 
   const b = budget.data;
   const s = summary.data;
@@ -55,6 +68,7 @@ export function FinancePanel() {
       </div>
 
       <div className="bento" aria-busy={summary.isLoading || budget.isLoading}>
+        {(pending.data?.length ?? 0) > 0 && <PendingCard txs={pending.data!} onOpen={setReviewId} />}
         {b ? (
           <section className="card ink box span-2 wide stack-sm" aria-label="Disponible para gastar">
             <div className="tile-head">
@@ -113,13 +127,43 @@ export function FinancePanel() {
 
       <TransactionFlow open={flow === 'tx'} onClose={() => setFlow(null)} />
       <BudgetFlow key={b?.updatedAt ?? 'none'} open={flow === 'budget'} onClose={() => setFlow(null)} initial={b} />
+      <ReviewSheet tx={reviewing} onClose={closeReview} />
     </section>
   );
 }
 
-type Tx = { id: string; kind: string; amountCents: number; occurredOn: string; note: string | null };
+/** Movimientos que han entrado solos desde el iPhone y faltan por revisar. */
+function PendingCard({ txs, onOpen }: { txs: Transaction[]; onOpen: (id: string) => void }) {
+  const confirmAll = useConfirmAll();
+  return (
+    <section className="card span-2 wide stack-sm pending-card" aria-labelledby="pending-title">
+      <div className="row between">
+        <h2 id="pending-title" className="row" style={{ gap: 8 }}>
+          <Inbox size={18} aria-hidden="true" /> Por revisar · {txs.length}
+        </h2>
+        {txs.length > 1 && (
+          <button
+            type="button"
+            className="small ghost"
+            disabled={confirmAll.isPending}
+            onClick={() => confirmAll.mutate(txs.map((t) => t.id), { onSuccess: () => toast('Todo confirmado'), onError: (e) => toast(e.message) })}
+          >
+            Confirmar todo
+          </button>
+        )}
+      </div>
+      <TxList txs={txs.slice(0, 5)} onOpen={onOpen} />
+      {txs.length > 5 && <p className="muted small">Y {txs.length - 5} más.</p>}
+    </section>
+  );
+}
 
-export function TxList({ txs, onDelete }: { txs: Tx[]; onDelete?: (id: string) => void }) {
+type Tx = { id: string; kind: string; amountCents: number; occurredOn: string; note: string | null; merchant?: string | null; status?: 'confirmed' | 'pending' };
+
+/** Comercio si lo hay (movimientos del Atajo), si no la primera línea del concepto. */
+const txTitle = (t: Tx) => t.merchant || t.note?.split('\n')[0] || (t.kind === 'income' ? 'Ingreso' : 'Gasto');
+
+export function TxList({ txs, onDelete, onOpen }: { txs: Tx[]; onDelete?: (id: string) => void; onOpen?: (id: string) => void }) {
   if (txs.length === 0) return <p className="muted small">Sin movimientos este mes.</p>;
   return (
     <ul className="list">
@@ -129,15 +173,24 @@ export function TxList({ txs, onDelete }: { txs: Tx[]; onDelete?: (id: string) =
             {t.kind === 'income' ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
           </span>
           <span className="grow">
-            <strong>{t.note ?? (t.kind === 'income' ? 'Ingreso' : 'Gasto')}</strong>
-            <small>{new Date(`${t.occurredOn}T12:00:00`).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}</small>
+            {onOpen ? (
+              <button type="button" className="tx-open" onClick={() => onOpen(t.id)}>
+                <strong>{txTitle(t)}</strong>
+              </button>
+            ) : (
+              <strong>{txTitle(t)}</strong>
+            )}
+            <small>
+              {new Date(`${t.occurredOn}T12:00:00`).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}
+              {t.status === 'pending' && <span className="tx-pending"> · por revisar</span>}
+            </small>
           </span>
           <span className="amount">
             {t.kind === 'income' ? '+' : '−'}
             {formatCents(t.amountCents)}
           </span>
           {onDelete && (
-            <button type="button" className="small ghost" onClick={() => onDelete(t.id)} aria-label={`Borrar ${t.note ?? 'movimiento'}`}>
+            <button type="button" className="small ghost" onClick={() => onDelete(t.id)} aria-label={`Borrar ${txTitle(t)}`}>
               Borrar
             </button>
           )}
