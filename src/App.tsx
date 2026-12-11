@@ -13,7 +13,7 @@ import { FinancePanel } from './features/finance/FinancePanel';
 import { TransactionsPage } from './features/finance/TransactionsPage';
 import { SimulatorPage } from './features/simulator/SimulatorPage';
 import { FitnessPanel } from './features/fitness/FitnessPanel';
-import { BackTo } from './ui/Tile';
+import { BackTo, SubHeader } from './ui/Tile';
 import { TrainingLayout } from './features/training/TrainingLayout';
 import { HomePage } from './features/training/HomePage';
 import { PlanPage } from './features/training/PlanPage';
@@ -21,6 +21,7 @@ import { SessionPage } from './features/training/SessionPage';
 import { ExcelPage } from './features/training/ExcelPage';
 import { SettingsPage } from './features/training/SettingsPage';
 import { HealthPage } from './features/training/HealthPage';
+import { SupplementsPage } from './features/training/SupplementsPage';
 import './features/training/training.css';
 
 /** El tema guardado en la cuenta manda al cargar (así se sincroniza entre dispositivos). */
@@ -59,16 +60,16 @@ function TabBar({ path }: { path: string }) {
 function Shell() {
   useAccountTheme();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const focus = path.startsWith('/entreno/sesion');
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [path]);
+  // El menú inferior se ve siempre, también dentro de los flujos de Fitness.
   return (
-    <div className={`shell ${focus ? 'focus' : ''}`}>
+    <div className="shell">
       <main className="screen">
         <Outlet />
       </main>
-      {!focus && <TabBar path={path} />}
+      <TabBar path={path} />
       <Toaster />
     </div>
   );
@@ -77,7 +78,7 @@ function Shell() {
 function HealthRoute() {
   return (
     <section className="stack training">
-      <BackTo to="/fitness" label="Fitness" />
+      <SubHeader back={{ to: '/fitness' }} backLabel="Fitness" eyebrow="Garmin" title="Salud" />
       <HealthPage />
     </section>
   );
@@ -120,6 +121,7 @@ const routeTree = rootRoute.addChildren([
     createRoute({ getParentRoute: () => trainingRoute, path: 'sesion/$week/$day', component: SessionPage }),
     createRoute({ getParentRoute: () => trainingRoute, path: 'excel', component: ExcelPage }),
     createRoute({ getParentRoute: () => trainingRoute, path: 'ajustes', component: SettingsPage }),
+    createRoute({ getParentRoute: () => trainingRoute, path: 'suplementos', component: SupplementsPage }),
   ]),
 ]);
 const router = createRouter({ routeTree });

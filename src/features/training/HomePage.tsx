@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useBlockView } from './TrainingLayout';
-import { blockStats, dayTitle, sessionStatus, subtitleOf, toggleIntake, weekSummary } from './model';
+import { blockStats, dayTitle, sessionStatus, subtitleOf, weekSummary } from './model';
+import { SubHeader } from '../../ui/Tile';
 import { WEEKDAYS, WEEKDAYS_SHORT, fmtDate, kg, localIso, splitName } from './dates';
 import { weekTag } from './excel/notation';
 
@@ -16,13 +17,9 @@ export function HomePage() {
 
   return (
     <section className="stack">
-      <header className="row between">
-        <div>
-          <p className="eyebrow">{fmtDate(today, { day: 'numeric', month: 'long' })}</p>
-          <h1>{WEEKDAYS[todaySlot.weekday]}</h1>
-        </div>
-        <span className="pill">{todaySlot.week != null ? `${weekTag(todaySlot.week)} · Semana ${plan.weekNumbers[todaySlot.week]}` : 'Fuera del bloque'}</span>
-      </header>
+      <SubHeader back={{ to: '/fitness' }} backLabel="Fitness" eyebrow={`${WEEKDAYS[todaySlot.weekday]}, ${fmtDate(today, { day: 'numeric', month: 'long' })}`} title="Semana">
+        <span className="pill">{todaySlot.week != null ? `${weekTag(todaySlot.week)} · Sem. ${plan.weekNumbers[todaySlot.week]}` : 'Fuera del bloque'}</span>
+      </SubHeader>
 
       {todaySlot.day && todaySlot.week != null ? (
         <TodayCard week={todaySlot.week} dayIndex={todaySlot.day.index} />
@@ -84,50 +81,6 @@ export function HomePage() {
             <span>kg movidos</span>
           </div>
         </div>
-      </section>
-
-      <section className="card stack-sm" aria-labelledby="supp-title">
-        <div className="row between">
-          <h2 id="supp-title">Suplementos</h2>
-          <span className="muted small">
-            {sum.supplements.reduce((a, s) => a + s.taken.filter(Boolean).length, 0)}/{sum.supplements.length * 7} esta semana
-          </span>
-        </div>
-        <ul className="supp-list">
-          {sum.supplements.map((s) => {
-            const todayIdx = sum.dates.indexOf(today);
-            const takenToday = s.taken[todayIdx] ?? false;
-            return (
-              <li key={s.id}>
-                <button type="button" className={`supp-toggle ${takenToday ? 'on' : ''}`} aria-pressed={takenToday} onClick={() => toggleIntake(today, s.id)}>
-                  <span className="emoji" aria-hidden="true">
-                    {s.emoji}
-                  </span>
-                  <span className="supp-name">
-                    {s.name}
-                    {s.dose && <small className="muted"> · {s.dose}</small>}
-                  </span>
-                  <span className="supp-state">{takenToday ? 'Tomado' : 'Marcar'}</span>
-                </button>
-                <div className="supp-dots" aria-label={`${s.name}: ${s.taken.filter(Boolean).length} de 7 días`}>
-                  {s.taken.map((t, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      className={`dot ${t ? 'on' : ''} ${sum.dates[i] === today ? 'today' : ''}`}
-                      disabled={sum.dates[i]! > today}
-                      aria-label={`${WEEKDAYS[i]}: ${t ? 'tomado' : 'no tomado'}`}
-                      aria-pressed={t}
-                      onClick={() => toggleIntake(sum.dates[i]!, s.id)}
-                    >
-                      {WEEKDAYS_SHORT[i]}
-                    </button>
-                  ))}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
       </section>
 
       <section className="card stack-sm" aria-labelledby="block-title">

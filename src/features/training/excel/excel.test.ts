@@ -135,3 +135,30 @@ describe('Excel', () => {
     expect(defaultSchedule(4)).toEqual([0, 1, null, 2, 3, null, null]);
   });
 });
+
+describe('entrenos recientes', () => {
+  it('lista lo registrado en el Excel, del más reciente al más antiguo, sin fechas futuras', async () => {
+    const { recentSessions } = await import('../model');
+    const block = {
+      id: 'b1',
+      fileName: 'rutina.xlsx',
+      importedAt: '2026-12-01T10:00:00Z',
+      original: fixture(),
+      edits: { I8: 'S1: 40x10x10\nS2: 42x10' },
+      startDate: '2026-11-30',
+      schedule: defaultSchedule(2),
+      subtitles: {},
+      sessions: { '0:0': { status: 'done' as const, performedOn: '2026-12-02' } },
+    };
+    const data = { version: 1 as const, blocks: [block], activeId: 'b1', supplements: [], intakes: {} };
+    const recent = recentSessions(data, '2026-12-10');
+    // Con 2 días, D2 va el jueves: S1 el 3 y S2 el 10 (hoy). D1 S1 se hizo el miércoles 2 (fecha real, no la prevista).
+    expect(recent.map((r) => [r.day.label, r.week, r.date])).toEqual([
+      ['DÍA 2', 1, '2026-12-10'],
+      ['DÍA 2', 0, '2026-12-03'],
+      ['DÍA 1', 0, '2026-12-02'],
+    ]);
+    expect(recent[2]).toMatchObject({ sets: 2, volume: 90 * 16, active: true });
+    expect(recentSessions(data, '2026-12-09').map((r) => r.week)).toEqual([0, 0]);
+  });
+});

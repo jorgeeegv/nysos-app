@@ -33,10 +33,19 @@
   --bad: #d23b2c;
   --accent-good: var(--good);
 
+  --tab-active-bg: var(--text);
+  --tab-active-fg: var(--bg);
+  --tab-active-icon: var(--accent);
+
   --glass: rgb(255 255 255 / 0.62);
   --glass-border: rgb(255 255 255 / 0.7);
   --shadow-float: 0 10px 30px -10px rgb(17 17 19 / 0.28), 0 2px 6px rgb(17 17 19 / 0.06);
   --shadow-card: 0 1px 2px rgb(17 17 19 / 0.04);
+
+  /* Menú inferior: en iPhone con Face ID se apoya sobre el indicador de inicio; en iPhone SE, a 12 px del borde. */
+  --tab-h: 66px;
+  --tab-bottom: calc(max(env(safe-area-inset-bottom) - 10px, 0px) + 12px);
+  --tab-clear: calc(var(--tab-bottom) + var(--tab-h));
 
   --radius: 22px;
   --radius-sm: 14px;
@@ -72,6 +81,9 @@
     --warn: #ffb340;
     --bad: #ff6b5e;
     --glass: rgb(28 28 31 / 0.58);
+    --tab-active-bg: var(--accent);
+    --tab-active-fg: var(--on-accent);
+    --tab-active-icon: var(--on-accent);
     --glass-border: rgb(255 255 255 / 0.09);
     --shadow-float: 0 12px 36px -8px rgb(0 0 0 / 0.7);
     --shadow-card: none;
@@ -98,6 +110,9 @@
   --warn: #ffb340;
   --bad: #ff6b5e;
   --glass: rgb(28 28 31 / 0.58);
+  --tab-active-bg: var(--accent);
+  --tab-active-fg: var(--on-accent);
+  --tab-active-icon: var(--on-accent);
   --glass-border: rgb(255 255 255 / 0.09);
   --shadow-float: 0 12px 36px -8px rgb(0 0 0 / 0.7);
   --shadow-card: none;
@@ -106,7 +121,7 @@
 :root[data-theme='light'] { color-scheme: light; }
 
 * { box-sizing: border-box; }
-html { background: var(--bg); }
+html { background: var(--bg); overflow-x: clip; }
 body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.4; }
 h1 { font-size: 2rem; line-height: 1.1; letter-spacing: -0.025em; font-weight: 700; margin: 0; }
 h2 { font-size: 1.05rem; letter-spacing: -0.01em; font-weight: 650; margin: 0; }
@@ -116,8 +131,8 @@ a { color: inherit; }
 
 /* ───────── Layout base ───────── */
 .screen {
-  padding: calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 120px);
-  max-width: 760px; margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 20px) max(16px, env(safe-area-inset-right)) calc(var(--tab-clear) + 28px) max(16px, env(safe-area-inset-left));
+  max-width: 760px; margin: 0 auto; overflow-x: clip;
 }
 .center { min-height: 100dvh; display: grid; place-items: center; }
 .stack { display: flex; flex-direction: column; gap: 16px; }
@@ -289,7 +304,7 @@ input[type='date'], input[type='month'] { -webkit-appearance: none; appearance: 
 /* ───────── Menú flotante (glass) ───────── */
 .tabbar {
   position: fixed; z-index: 30; left: 50%; transform: translateX(-50%);
-  bottom: calc(env(safe-area-inset-bottom) + 14px); width: min(calc(100% - 28px), 440px);
+  bottom: var(--tab-bottom); width: min(calc(100% - 24px), 440px); height: var(--tab-h);
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px;
   border-radius: 30px; background: var(--glass); border: 1px solid var(--glass-border);
   -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
@@ -299,23 +314,23 @@ input[type='date'], input[type='month'] { -webkit-appearance: none; appearance: 
   .tabbar { background: var(--surface); }
 }
 .tabbar a {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 54px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 0; min-width: 0;
   border-radius: 24px; color: var(--muted); text-decoration: none; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.01em;
   transition: background 0.25s var(--ease), color 0.25s var(--ease), transform 0.15s var(--ease);
 }
 .tabbar a:active { transform: scale(0.94); }
-.tabbar a[aria-current='page'] { background: var(--text); color: var(--bg); }
-.tabbar a[aria-current='page'] svg { color: var(--accent); }
+.tabbar a[aria-current='page'] { background: var(--tab-active-bg); color: var(--tab-active-fg); }
+.tabbar a[aria-current='page'] svg { color: var(--tab-active-icon); }
 .tab-avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
 .tabbar a[aria-current='page'] .tab-avatar { box-shadow: 0 0 0 2px var(--accent); }
 /* Difuminado inferior para que el contenido “pase por debajo” del menú. */
 .shell::after {
-  content: ''; position: fixed; inset: auto 0 0 0; height: calc(env(safe-area-inset-bottom) + 96px); pointer-events: none; z-index: 20;
+  content: ''; position: fixed; inset: auto 0 0 0; height: calc(var(--tab-clear) + 24px); pointer-events: none; z-index: 20;
   background: linear-gradient(to top, var(--bg) 10%, transparent);
 }
 
 /* Entrada suave de cada panel */
-.screen > * { animation: rise 0.35s var(--ease) both; }
+.screen > * { animation: rise 0.35s var(--ease) backwards; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 
 /* ───────── Flujo por pasos (stepper) ───────── */
@@ -402,4 +417,3 @@ button.card.box.ink, button.card.box.accent { border-color: transparent; }
 }
 .avatar-picker label:focus-within { outline: 2px solid var(--text); outline-offset: 3px; }
 .back-link { align-self: flex-start; padding-left: 4px !important; margin-left: -6px; }
-.shell.focus::after { display: none; }
