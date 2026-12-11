@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect, RouterProvider, useRouterState } from '@tanstack/react-router';
+import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect, RouterProvider, useRouterState, useSearch } from '@tanstack/react-router';
 import { Dumbbell, Target, UserRound, Wallet } from 'lucide-react';
 import { useAuth } from './features/auth/AuthContext';
 import { SettingsPage as AccountPage } from './features/settings/SettingsPage';
@@ -22,6 +22,9 @@ import { ExcelPage } from './features/training/ExcelPage';
 import { SettingsPage } from './features/training/SettingsPage';
 import { HealthPage } from './features/training/HealthPage';
 import { SupplementsPage } from './features/training/SupplementsPage';
+import { ReminderPage } from './features/training/reminders/ReminderPage';
+import { validateReminderSearch } from './features/training/reminders/search';
+import { useReminderSync } from './features/training/reminders/sync';
 import './features/training/training.css';
 
 /** El tema guardado en la cuenta manda al cargar (así se sincroniza entre dispositivos). */
@@ -92,6 +95,11 @@ function SimulatorRoute() {
   );
 }
 
+function ReminderRoute() {
+  const search = useSearch({ strict: false }) as ReturnType<typeof validateReminderSearch>;
+  return <ReminderPage search={search} />;
+}
+
 const rootRoute = createRootRoute({ component: Shell });
 const go = (to: string) => () => {
   throw redirect({ to, replace: true });
@@ -115,6 +123,8 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: '/ajustes', beforeLoad: go('/cuenta') }),
   createRoute({ getParentRoute: () => rootRoute, path: '/simulador', beforeLoad: go('/finanzas/simulador') }),
   createRoute({ getParentRoute: () => rootRoute, path: '/entreno/salud', beforeLoad: go('/fitness/salud') }),
+  // Se abre desde el aviso del suplemento; fuera de TrainingLayout porque no necesita bloque de Excel.
+  createRoute({ getParentRoute: () => rootRoute, path: '/entreno/recordatorio', validateSearch: validateReminderSearch, component: ReminderRoute }),
   trainingRoute.addChildren([
     createRoute({ getParentRoute: () => trainingRoute, path: '/', component: HomePage }),
     createRoute({ getParentRoute: () => trainingRoute, path: 'plan', component: PlanPage }),
@@ -134,6 +144,7 @@ declare module '@tanstack/react-router' {
 
 export default function App() {
   const { status } = useAuth();
+  useReminderSync(status === 'authenticated');
   if (status === 'loading') return <main className="screen center" aria-busy="true" />;
   if (status === 'anonymous') return <LoginPage />;
   return <RouterProvider router={router} />;

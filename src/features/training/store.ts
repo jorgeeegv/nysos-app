@@ -34,7 +34,14 @@ export type StoredBlock = {
   sessions: Record<string, SessionState>;
 };
 
-export type Supplement = { id: string; name: string; emoji: string; dose: string };
+export type Supplement = {
+  id: string;
+  name: string;
+  emoji: string;
+  dose: string;
+  /** Hora del recordatorio diario ("HH:MM", hora local) o vacío si no avisa. Se replica en la API para el push. */
+  reminder?: string | null;
+};
 
 export type TrainingData = {
   version: 1;
@@ -90,6 +97,15 @@ export function updateBlock(id: string, fn: (b: StoredBlock) => StoredBlock) {
 }
 
 export const sessionKey = (week: number, day: number) => `${week}:${day}`;
+
+/** Suscripción fuera de React (p. ej. para replicar los recordatorios en la API). */
+export function subscribeTraining(l: () => void) {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+}
+export const getTrainingState = () => state;
 
 export function useTrainingStore(): State {
   return useSyncExternalStore(

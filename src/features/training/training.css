@@ -360,3 +360,27 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / 0.4); -webkit-backdrop-filter: 
 .supp-add { display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: 8px; }
 .training .supp-add input { width: 100%; min-width: 0; }
 .training .supp-add button { width: 48px; min-height: 48px; padding: 0; border-radius: 50%; background: var(--text); color: var(--bg); border-color: var(--text); }
+
+/* ── Recordatorios de suplementos ── */
+.supp-edit { grid-template-areas: 'emoji name del' 'emoji dose del' 'time time time'; }
+.reminder-time { grid-area: time; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px 0 12px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--muted); }
+.reminder-time.on { background: var(--accent-soft); color: var(--text); }
+.reminder-time label { display: flex; }
+/* Gana a la regla global de inputs de index.css (especificidad 0,4,1). */
+.training .reminder-time .reminder-input.reminder-input[type='time'] { -webkit-appearance: none; appearance: none; width: 100%; min-height: 44px; border: 0; background: transparent; padding: 0; border-radius: 0; font: inherit; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; color: inherit; box-shadow: none; outline-offset: 2px; }
+.reminder-time .reminder-hint { font-size: 0.8rem; padding-right: 8px; white-space: nowrap; }
+.push-card { display: flex; flex-direction: column; gap: 12px; }
+.push-card p { margin: 2px 0 0; }
+.push-card-head { align-items: flex-start; }
+.push-card-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: color-mix(in srgb, var(--text) 8%, transparent); }
+.push-card.is-on .push-card-icon { background: var(--accent); color: var(--on-accent); }
+.push-card-actions { gap: 8px; }
+.reminder-page { max-width: 560px; width: 100%; margin-inline: auto; }
+.reminder-list { list-style: none; margin: 0; padding: 0; }
+.reminder-item { display: flex; align-items: center; gap: 12px; padding: 14px; }
+.reminder-item .emoji { font-size: 1.6rem; flex: none; }
+.reminder-item p { margin: 2px 0 0; }
+.reminder-item.is-taken { box-shadow: inset 0 0 0 2px var(--accent); }
+.reminder-choice { display: flex; gap: 6px; flex: none; }
+.training .reminder-choice button { width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%; }
+.training .reminder-actions button { min-height: 52px; font-size: 1.05rem; }
