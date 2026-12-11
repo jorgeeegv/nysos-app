@@ -18,6 +18,8 @@ Entorno completo (Postgres + API + worker + PWA): `make dev` en `nysos-infra`.
 Desde el iPhone en tu Wi-Fi puedes abrir `http://<ip-de-tu-mac>:5173` para probar la interfaz;
 instalarla como PWA requiere HTTPS, así que eso se prueba ya en el VPS.
 
+Despliegue alternativo en AWS Amplify Hosting (solo frontend, `/api` proxificado al VPS): ver [docs/amplify.md](docs/amplify.md).
+
 Este repo no necesita secretos: la PWA no guarda claves. La sesión usa un access token
 en memoria y un refresh token en cookie `HttpOnly` emitida por la API (mismo dominio).
 
