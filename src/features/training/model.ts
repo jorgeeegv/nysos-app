@@ -173,7 +173,7 @@ export function finishSession(v: BlockView, week: number, day: PlanDay, logs: Re
       setEdit(edits, v.base, ex.logRef, joinWeeks(parts) || null);
     }
     const key = sessionKey(week, day.index);
-    return { ...b, edits, sessions: { ...b.sessions, [key]: { status: 'done', performedOn: b.sessions[key]?.performedOn ?? performedOn } } };
+    return { ...b, edits, sessions: { ...b.sessions, [key]: { status: 'done', performedOn } } };
   });
 }
 
@@ -190,6 +190,21 @@ export function clearSession(v: BlockView, week: number, day: PlanDay) {
     const sessions = { ...b.sessions };
     delete sessions[sessionKey(week, day.index)];
     return { ...b, edits, sessions };
+  });
+}
+
+/**
+ * Cambia lo registrado de un ejercicio en una semana (su línea "S2: …" de la celda de registro).
+ * Se puede editar siempre, también semanas pasadas: el Excel es la fuente de verdad.
+ */
+export function setWeekLog(v: BlockView, ex: PlanExercise, week: number, text: string) {
+  updateBlock(v.block.id, (b) => {
+    const edits = { ...b.edits };
+    const model = applyEdits(v.base, b.edits);
+    const parts = splitWeeks(cellText(model, ex.logRef), v.plan.weekNumbers);
+    parts[week] = text.replace(/\s+/g, ' ').trim();
+    setEdit(edits, v.base, ex.logRef, joinWeeks(parts) || null);
+    return { ...b, edits };
   });
 }
 
@@ -268,6 +283,55 @@ export function weekSummary(data: TrainingData, v: BlockView | null, today: stri
 
   const supplements = data.supplements.map((s) => ({ ...s, taken: dates.map((d) => data.intakes[d]?.includes(s.id) ?? false) }));
   return { monday, dates, slots, next, stats: { planned: slots.filter((s) => s.day).length, done, sets, volume }, supplements };
+}
+
+export type RecentSession = {
+  blockId: string;
+  active: boolean;
+  week: number;
+  day: PlanDay;
+  title: string;
+  date: string | null;
+  sets: number;
+  volume: number;
+};
+
+/**
+ * Entrenos ya registrados en el Excel (todos los bloques), del más reciente al más antiguo.
+ * La fecha es la real si se registró en la app o, si vino ya escrito en el Excel, la prevista por horario.
+ */
+export function recentSessions(data: TrainingData, today: string, limit = 5): RecentSession[] {
+  const activeId = (data.blocks.find((b) => b.id === data.activeId) ?? data.blocks.at(-1))?.id;
+  const out: RecentSession[] = [];
+  for (const b of data.blocks) {
+    let bv: BlockView;
+    try {
+      bv = viewOf(b);
+    } catch {
+      continue;
+    }
+    for (let w = 0; w < bv.plan.weekNumbers.length; w++)
+      for (const d of bv.plan.days) {
+        if (sessionStatus(bv, w, d) !== 'done') continue;
+        const date = b.sessions[sessionKey(w, d.index)]?.performedOn ?? scheduledDate(b, w, d.index);
+        if (date && date > today) continue;
+        let sets = 0;
+        let volume = 0;
+        for (const e of d.exercises) {
+          const parsed = parseLog(loggedText(bv, e, w));
+          if (!parsed) continue;
+          sets += parsed.sets.filter((s) => s.done).length;
+          volume += volumeOf(parsed.sets);
+        }
+        out.push({ blockId: b.id, active: b.id === activeId, week: w, day: d, title: dayTitle(b, d), date, sets, volume });
+      }
+  }
+  // Más reciente primero; sin fecha al final, y a igualdad, el bloque más nuevo y la semana más alta.
+  return out
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => (b.r.date ?? '').localeCompare(a.r.date ?? '') || b.i - a.i)
+    .slice(0, limit)
+    .map(({ r }) => r);
 }
 
 export function blockStats(v: BlockView) {

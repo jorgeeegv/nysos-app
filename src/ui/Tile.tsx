@@ -75,3 +75,22 @@ export function BackTo({ to, label }: { to: '/fitness' | '/finanzas' | '/objetiv
     </Link>
   );
 }
+
+/**
+ * Cabecera de las pantallas interiores (sin menú superior): volver, contexto y título.
+ * El botón de volver es un círculo de 44 px (objetivo táctil mínimo de Apple).
+ */
+export function SubHeader({ back, backLabel, eyebrow, title, children }: { back: LinkProps; backLabel: string; eyebrow?: ReactNode; title: ReactNode; children?: ReactNode }) {
+  return (
+    <header className="subhead">
+      <Link {...back} className="back-btn" aria-label={`Volver a ${backLabel}`}>
+        <ChevronLeft size={22} strokeWidth={2.2} />
+      </Link>
+      <div className="subhead-titles">
+        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+        <h1>{title}</h1>
+      </div>
+      {children && <div className="subhead-actions">{children}</div>}
+    </header>
+  );
+}

@@ -4,6 +4,7 @@ import { blockStats, exportFile, setCell, type BlockView } from './model';
 import { toRef, type CellStyle, type SheetModel } from './excel/xlsx';
 import { downloadFile, shareFile } from './share';
 import { Icon, Sheet, toast } from './ui';
+import { SubHeader } from '../../ui/Tile';
 
 type Zoom = 'fit' | 'half' | 'full';
 const colPx = (w: number) => Math.round(w * 7 + 5);
@@ -45,11 +46,8 @@ export function ExcelPage() {
 
   return (
     <section className="stack">
-      <header>
-        <p className="eyebrow">{complete ? 'Bloque completo' : `${stats.done} de ${stats.total} entrenos registrados`}</p>
-        <h1>Excel</h1>
-        <p className="muted small break">{block.fileName}</p>
-      </header>
+      <SubHeader back={{ to: '/fitness' }} backLabel="Fitness" eyebrow={complete ? 'Bloque completo' : `${stats.done} de ${stats.total} entrenos registrados`} title="Excel" />
+      <p className="muted small break">{block.fileName} · Toca “Editar celdas” para cambiar cualquier celda, también de días ya pasados.</p>
 
       <div className="row between wrap">
         <div className="segmented-pill" role="group" aria-label="Zoom">

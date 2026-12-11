@@ -64,14 +64,11 @@ export function HealthPage() {
 
   return (
     <section className="stack">
-      <header className="row between">
-        <h2>Salud · Garmin</h2>
-        {status.data?.syncing && (
-          <span className="muted" role="status">
-            Sincronizando…
-          </span>
-        )}
-      </header>
+      {status.data?.syncing && (
+        <p className="muted" role="status">
+          Sincronizando…
+        </p>
+      )}
       <p className="muted">
         Última sincronización: {synced ? fmtDateTime(status.data!.lastSyncAt) : status.data?.syncing ? 'importando los últimos 30 días…' : 'pendiente'}
         {status.data?.nextSyncAt && !status.data.syncing && ` · Siguiente al abrir Fitness desde ${fmtDateTime(status.data.nextSyncAt)}`}
