@@ -15,6 +15,10 @@
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-router": "^1.171.0",
+    "@xmldom/xmldom": "^0.9.12",
+    "fflate": "^0.8.4",
+    "idb-keyval": "^6.3.0",
+    "lucide-react": "^1.89.0",
     "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

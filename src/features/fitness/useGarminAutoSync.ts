@@ -1,0 +1,44 @@
+import { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { api } from '../../api/client';
+
+const MAX_TIMER_MS = 2 ** 31 - 1;
+
+/**
+ * Garmin only syncs while Fitness is open and the app is visible. The API decides whether it is due
+ * (last sync older than GARMIN_MIN_SYNC_HOURS, no sync running, no Garmin cooldown); here we only ask
+ * when the screen mounts, when the app comes back to the foreground, and when the next window opens.
+ */
+export function useGarminAutoSync() {
+  const qc = useQueryClient();
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let cancelled = false;
+
+    const request = async () => {
+      clearTimeout(timer);
+      if (cancelled || document.visibilityState !== 'visible') return;
+      const { data, response } = await api.POST('/integrations/garmin/sync', {});
+      if (cancelled || !data) return;
+      if (response.status === 202) void qc.invalidateQueries({ queryKey: ['garmin-status'] });
+      if (data.nextSyncAt) {
+        const wait = new Date(data.nextSyncAt).getTime() - Date.now() + 1000;
+        if (wait > 0) timer = setTimeout(() => void request(), Math.min(wait, MAX_TIMER_MS));
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void request();
+      else clearTimeout(timer);
+    };
+
+    void request();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [qc]);
+}

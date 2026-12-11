@@ -1,0 +1,23 @@
+# Build de AWS Amplify Hosting (producto "Hosting", no Amplify Gen 3: Gen 3 no admite proxy inverso).
+# Solo frontend estático: la API sigue en el VPS y se proxifica en /api con amplify/custom-rules.json.
+# Sin secretos: la PWA no necesita variables de entorno.
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - nvm install 26 && nvm use 26
+        - npm install -g pnpm@10.28.0
+        - pnpm config set store-dir .pnpm-store
+        - pnpm install --frozen-lockfile
+    build:
+      commands:
+        - nvm use 26
+        - pnpm build
+  artifacts:
+    baseDirectory: dist
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - .pnpm-store/**/*

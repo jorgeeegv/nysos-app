@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useGarminAutoSync } from '../fitness/useGarminAutoSync';
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../../api/client';
 import { today } from '../../lib/money';
@@ -15,13 +16,14 @@ const fmtKm = (m: number | null) => (m ? `${(m / 1000).toLocaleString('es-ES', {
 const fmtDateTime = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) : 'nunca';
 
-export function TrainingPage() {
+export function HealthPage() {
   const qc = useQueryClient();
+  useGarminAutoSync();
   const status = useQuery({
     queryKey: ['garmin-status'],
     queryFn: async () => (await api.GET('/integrations/garmin')).data,
-    // While the first backfill runs, poll until lastSyncAt appears.
-    refetchInterval: (q) => (q.state.data?.connected && !q.state.data.lastSyncAt && !q.state.data.lastError ? 5000 : false),
+    // While a sync runs (started on opening Fitness), poll until it finishes.
+    refetchInterval: (q) => (q.state.data?.syncing ? 3000 : false),
   });
 
   const connected = status.data?.connected ?? false;
@@ -39,17 +41,17 @@ export function TrainingPage() {
     queryFn: async () => (await api.GET('/training/activities', { params: { query: range } })).data ?? [],
   });
 
-  const syncNow = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await api.POST('/integrations/garmin/sync', { body: {} });
-      if (error || !data) throw new Error('No se pudo sincronizar');
-      if (data.error) throw new Error(data.error);
-      return data;
-    },
-    onSettled: () => qc.invalidateQueries({ queryKey: ['garmin-status'] }),
-  });
-
   if (status.isLoading) return <section className="stack" aria-busy="true" />;
+  if (!connected && status.data?.managedByDoppler)
+    return (
+      <section className="card stack">
+        <h2>Salud · Garmin</h2>
+        <p className="muted">
+          La clave de Garmin está en Doppler (<code>GARMIN_API_KEY</code>) pero aún no está asociada a tu usuario. Si tienes varios
+          usuarios, define <code>GARMIN_USER</code>; se aplica al reiniciar la API o al volver a abrir Fitness.
+        </p>
+      </section>
+    );
   if (!connected) return <ConnectGarmin onConnected={() => qc.invalidateQueries({ queryKey: ['garmin-status'] })} />;
 
   const last = daily.data?.at(-1);
@@ -63,18 +65,22 @@ export function TrainingPage() {
   return (
     <section className="stack">
       <header className="row between">
-        <h1>Entrenamiento</h1>
-        <button type="button" onClick={() => syncNow.mutate()} disabled={syncNow.isPending}>
-          {syncNow.isPending ? 'Sincronizando…' : 'Sincronizar'}
-        </button>
+        <h2>Salud · Garmin</h2>
+        {status.data?.syncing && (
+          <span className="muted" role="status">
+            Sincronizando…
+          </span>
+        )}
       </header>
       <p className="muted">
-        Última sincronización: {synced ? fmtDateTime(status.data!.lastSyncAt) : 'importando los últimos 30 días…'}
+        Última sincronización: {synced ? fmtDateTime(status.data!.lastSyncAt) : status.data?.syncing ? 'importando los últimos 30 días…' : 'pendiente'}
+        {status.data?.nextSyncAt && !status.data.syncing && ` · Siguiente al abrir Fitness desde ${fmtDateTime(status.data.nextSyncAt)}`}
         {status.data?.keyExpiresAt && ` · La clave caduca el ${new Date(status.data.keyExpiresAt).toLocaleDateString('es-ES')}`}
+        {status.data?.managedByDoppler && ' · Clave gestionada en Doppler'}
       </p>
-      {(status.data?.lastError || syncNow.error) && (
+      {status.data?.lastError && !status.data.syncing && (
         <p role="alert" className="error">
-          {syncNow.error?.message ?? status.data?.lastError}
+          {status.data.lastError}
         </p>
       )}
 
@@ -100,8 +106,8 @@ export function TrainingPage() {
                 <YAxis width={36} domain={['auto', 'auto']} />
                 <Tooltip />
                 <Legend />
-                <Line type="monotone" dataKey="fcReposo" name="FC reposo (ppm)" stroke="var(--bad)" strokeWidth={2} dot={false} connectNulls />
-                <Line type="monotone" dataKey="hrv" name="HRV (ms)" stroke="var(--accent-2)" strokeWidth={2} dot={false} connectNulls />
+                <Line type="monotone" dataKey="fcReposo" name="FC reposo (ppm)" stroke="var(--chart)" strokeWidth={2} dot={false} connectNulls />
+                <Line type="monotone" dataKey="hrv" name="HRV (ms)" stroke="var(--text-2)" strokeWidth={2} dot={false} connectNulls />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -113,7 +119,7 @@ export function TrainingPage() {
                 <XAxis dataKey="day" minTickGap={24} />
                 <YAxis width={44} tickFormatter={(v) => `${Math.round(Number(v) / 1000)}k`} />
                 <Tooltip formatter={(v) => Number(v).toLocaleString('es-ES')} />
-                <Bar dataKey="pasos" name="Pasos" fill="var(--accent)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="pasos" name="Pasos" fill="var(--chart)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -159,7 +165,7 @@ function ConnectGarmin({ onConnected }: { onConnected: () => void }) {
 
   return (
     <section className="stack">
-      <h1>Entrenamiento</h1>
+      <h2>Salud · Garmin</h2>
       <form className="card stack" onSubmit={onSubmit}>
         <h2>Conectar Garmin</h2>
         <ol className="muted steps">
