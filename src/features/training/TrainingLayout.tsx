@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useState } from 'react';
-import { Link, Outlet, useRouterState } from '@tanstack/react-router';
-import { ChevronLeft } from 'lucide-react';
+import { Outlet, useRouterState } from '@tanstack/react-router';
+import { SubHeader } from '../../ui/Tile';
 import { activeBlock, useTrainingStore, type TrainingData } from './store';
 import { importBlock, readExcel, viewOf, type BlockView } from './model';
 import { localIso, mondayOf, fmtDate } from './dates';
@@ -24,18 +24,11 @@ export function useBlockView(): Ctx & { view: BlockView } {
   return ctx as Ctx & { view: BlockView };
 }
 
-const TABS = [
-  { to: '/entreno', label: 'Semana', exact: true },
-  { to: '/entreno/plan', label: 'Plan' },
-  { to: '/entreno/excel', label: 'Excel' },
-  { to: '/entreno/ajustes', label: 'Ajustes' },
-] as const;
-
 export function TrainingLayout() {
   const store = useTrainingStore();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const inSession = path.startsWith('/entreno/sesion');
-  const needsBlock = !path.startsWith('/entreno/ajustes');
+  // Ajustes y Suplementos funcionan sin rutina importada.
+  const needsBlock = !path.startsWith('/entreno/ajustes') && !path.startsWith('/entreno/suplementos');
 
   const data = store.status === 'ready' ? store.data : null;
   const block = data ? activeBlock(data) : null;
@@ -57,18 +50,6 @@ export function TrainingLayout() {
   return (
     <TrainingCtx.Provider value={data ? { data, view, viewError } : null}>
       <div className="training">
-        {!inSession && (
-          <nav className="subnav" aria-label="Entreno">
-            <Link to="/fitness" className="subnav-back" aria-label="Volver a Fitness">
-              <ChevronLeft size={18} /> Fitness
-            </Link>
-            {TABS.map((t) => (
-              <Link key={t.to} to={t.to} activeOptions={{ exact: 'exact' in t }}>
-                {t.label}
-              </Link>
-            ))}
-          </nav>
-        )}
         {body}
       </div>
     </TrainingCtx.Provider>
@@ -111,9 +92,8 @@ export function ImportCard({ onDone }: { onDone?: () => void }) {
   return (
     <section className="stack">
       {!onDone && (
-        <header>
-          <p className="eyebrow">Entreno</p>
-          <h1>Importa tu rutina</h1>
+        <header className="stack-sm">
+          <SubHeader back={{ to: '/fitness' }} backLabel="Fitness" eyebrow="Entreno" title="Importa tu rutina" />
           <p className="muted">
             Elige el Excel que te manda tu entrenador. Lo que registres se escribe en su columna <b>“Pesos - Repeticiones - @”</b> con su mismo formato, listo
             para exportarlo y devolvérselo. Todo se guarda solo en este dispositivo.

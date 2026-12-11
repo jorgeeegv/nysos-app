@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { Link } from '@tanstack/react-router';
+import { ChevronRight } from 'lucide-react';
+import { SubHeader } from '../../ui/Tile';
 import { ImportCard, useTraining } from './TrainingLayout';
 import { dayTitle, subtitleOf, viewOf } from './model';
 import { update, updateBlock, type StoredBlock } from './store';
@@ -26,10 +29,7 @@ export function SettingsPage() {
 
   return (
     <section className="stack">
-      <header>
-        <p className="eyebrow">{view?.plan.athlete || 'Entreno'}</p>
-        <h1>Ajustes</h1>
-      </header>
+      <SubHeader back={{ to: '/fitness' }} backLabel="Fitness" eyebrow={view?.plan.athlete || 'Entreno'} title="Ajustes" />
 
       {view && (
         <>
@@ -94,7 +94,13 @@ export function SettingsPage() {
         </>
       )}
 
-      <SupplementsEditor />
+      <Link to="/entreno/suplementos" className="card row between plain">
+        <span>
+          <strong>Suplementos</strong>
+          <small className="muted block-text">{data.supplements.length} en tu lista · añadir, quitar y dosis</small>
+        </span>
+        <ChevronRight size={18} className="muted" aria-hidden="true" />
+      </Link>
 
       <div className="row between">
         <h2>Bloques</h2>
@@ -148,50 +154,4 @@ export function SettingsPage() {
       {confirm.node}
     </section>
   );
-}
-
-function SupplementsEditor() {
-  const { data } = useTraining();
-  const [name, setName] = useState('');
-  return (
-    <>
-      <h2>Suplementos</h2>
-      <div className="card stack-sm">
-        {data.supplements.map((s) => (
-          <div key={s.id} className="row field-row">
-            <input aria-label="Emoji" className="emoji-input" value={s.emoji} onChange={(e) => patchSupplement(s.id, { emoji: e.target.value })} />
-            <input aria-label="Nombre" className="grow" value={s.name} onChange={(e) => patchSupplement(s.id, { name: e.target.value })} />
-            <input aria-label="Dosis" className="dose-input" placeholder="Dosis" value={s.dose} onChange={(e) => patchSupplement(s.id, { dose: e.target.value })} />
-            <button
-              type="button"
-              className="small ghost danger-text"
-              aria-label={`Quitar ${s.name}`}
-              onClick={() => update((d) => ({ ...d, supplements: d.supplements.filter((x) => x.id !== s.id) }))}
-            >
-              ✕
-            </button>
-          </div>
-        ))}
-        <form
-          className="row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const n = name.trim();
-            if (!n) return;
-            update((d) => ({ ...d, supplements: [...d.supplements, { id: `s${Date.now().toString(36)}`, name: n, emoji: '💊', dose: '' }] }));
-            setName('');
-          }}
-        >
-          <input className="grow" placeholder="Añadir suplemento" value={name} onChange={(e) => setName(e.target.value)} />
-          <button type="submit" className="small">
-            Añadir
-          </button>
-        </form>
-      </div>
-    </>
-  );
-}
-
-function patchSupplement(id: string, patch: Partial<{ name: string; emoji: string; dose: string }>) {
-  update((d) => ({ ...d, supplements: d.supplements.map((s) => (s.id === id ? { ...s, ...patch } : s)) }));
 }

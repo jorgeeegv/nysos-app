@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
+import { ChevronLeft } from 'lucide-react';
 import { useBlockView } from './TrainingLayout';
 import {
   clearSession,
@@ -48,6 +50,10 @@ function SessionEditor({ view, week, day }: { view: BlockView; week: number; day
   const [dirty, setDirty] = useState(Boolean(stored?.draft && done));
   const [invalid, setInvalid] = useState<Set<string>>(new Set());
   const [reviewing, setReviewing] = useState(false);
+  const today = localIso();
+  const planned = scheduledDate(view.block, week, day.index);
+  // Se puede registrar o corregir cualquier día: por defecto, el día previsto si ya pasó.
+  const [performedOn, setPerformedOn] = useState(() => stored?.performedOn ?? (planned && planned < today ? planned : today));
 
   const total = day.exercises.reduce((a, e) => a + (logs[e.row]?.customText != null ? 1 : (logs[e.row]?.sets.length ?? 0)), 0);
   const completed = day.exercises.reduce((a, e) => {
@@ -78,18 +84,18 @@ function SessionEditor({ view, week, day }: { view: BlockView; week: number; day
   }
 
   function save() {
-    finishSession(view, week, day, logs, localIso());
+    finishSession(view, week, day, logs, performedOn);
     setReviewing(false);
     setDirty(false);
     toast(done ? 'Cambios guardados en el Excel' : 'Entreno guardado en el Excel ✓');
-    if (!done) void navigate({ to: '/entreno' });
+    if (!done) void navigate({ to: '/fitness' });
   }
 
   async function remove() {
     if (!(await confirm.ask('Borrar registro', `Se borra lo registrado de ${day.label} en ${weekTag(week)}, también en el Excel.`, 'Borrar'))) return;
     clearSession(view, week, day);
     toast('Registro borrado');
-    void navigate({ to: '/entreno' });
+    void navigate({ to: '/entreno/plan' });
   }
 
   const date = stored?.performedOn ?? scheduledDate(view.block, week, day.index);
@@ -100,24 +106,29 @@ function SessionEditor({ view, week, day }: { view: BlockView; week: number; day
     <section className="stack session">
       <header className="session-head">
         <div className="row">
-          <Link to="/entreno" className="back" aria-label="Volver">
-            ‹
+          <Link to="/entreno/plan" className="back-btn" aria-label="Volver al plan">
+            <ChevronLeft size={22} strokeWidth={2.2} />
           </Link>
-          <div className="grow">
+          <div className="grow session-title">
             <h1>{day.label}</h1>
             <p className="muted small">
               {sub && `${sub} · `}
-              {date ? fmtDate(date, { weekday: 'short', day: 'numeric', month: 'short' }) : `Semana ${view.plan.weekNumbers[week]}`} · {completed}/{total} series
+              {date ? fmtDate(date, { weekday: 'short', day: 'numeric', month: 'short' }) : `Semana ${view.plan.weekNumbers[week]}`}
             </p>
           </div>
-          <div className="segmented-pill" role="group" aria-label="Semana">
+          <span className="pill num">
+            {completed}/{total}
+          </span>
+        </div>
+        {view.plan.weekNumbers.length > 1 && (
+          <div className="segmented-pill full" role="group" aria-label="Semana">
             {view.plan.weekNumbers.map((_, w) => (
               <Link key={w} to="/entreno/sesion/$week/$day" params={{ week: String(w), day: String(day.index) }} aria-current={w === week ? 'true' : undefined}>
                 {weekTag(w)}
               </Link>
             ))}
           </div>
-        </div>
+        )}
         <div className="progress" aria-hidden="true">
           <span style={{ transform: `scaleX(${total ? completed / total : 0})` }} />
         </div>
@@ -138,15 +149,22 @@ function SessionEditor({ view, week, day }: { view: BlockView; week: number; day
         )}
       </div>
 
-      {showBar && (
-        <div className="action-bar">
-          <button type="button" className="primary block" onClick={review}>
-            {done ? 'Guardar cambios en el Excel' : 'Finalizar entrenamiento'}
-          </button>
-        </div>
-      )}
+      {/* En el body: la animación de entrada de .screen crea un bloque contenedor y rompería el position: fixed. */}
+      {showBar &&
+        createPortal(
+          <div className="action-bar training">
+            <button type="button" className="primary block" onClick={review}>
+              {done ? 'Guardar cambios en el Excel' : 'Finalizar entrenamiento'}
+            </button>
+          </div>,
+          document.body,
+        )}
 
       <Sheet open={reviewing} onClose={() => setReviewing(false)} title={done ? 'Guardar cambios' : 'Finalizar entrenamiento'}>
+        <label className="field">
+          Día en que entrenaste
+          <input type="date" value={performedOn} max={today} onChange={(e) => e.target.value && setPerformedOn(e.target.value)} />
+        </label>
         <p className="muted">Esto se escribirá en la columna de pesos del Excel:</p>
         <ul className="review-list">
           {day.exercises.map((e) => {
@@ -232,7 +250,7 @@ function ExerciseCard({
   return (
     <section className={`card exercise ${allDone ? 'all-done' : ''}`} aria-labelledby={`ex-${ex.row}`}>
       <div className="row top">
-        <span className="num">{n}</span>
+        <span className="ex-badge">{n}</span>
         <h3 id={`ex-${ex.row}`} className="grow">
           {ex.name}
         </h3>

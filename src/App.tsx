@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect, RouterProvider, useRouterState } from '@tanstack/react-router';
+import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect, RouterProvider, useRouterState, useSearch } from '@tanstack/react-router';
 import { Dumbbell, Target, UserRound, Wallet } from 'lucide-react';
 import { useAuth } from './features/auth/AuthContext';
 import { SettingsPage as AccountPage } from './features/settings/SettingsPage';
@@ -13,7 +13,7 @@ import { FinancePanel } from './features/finance/FinancePanel';
 import { TransactionsPage } from './features/finance/TransactionsPage';
 import { SimulatorPage } from './features/simulator/SimulatorPage';
 import { FitnessPanel } from './features/fitness/FitnessPanel';
-import { BackTo } from './ui/Tile';
+import { BackTo, SubHeader } from './ui/Tile';
 import { TrainingLayout } from './features/training/TrainingLayout';
 import { HomePage } from './features/training/HomePage';
 import { PlanPage } from './features/training/PlanPage';
@@ -21,6 +21,10 @@ import { SessionPage } from './features/training/SessionPage';
 import { ExcelPage } from './features/training/ExcelPage';
 import { SettingsPage } from './features/training/SettingsPage';
 import { HealthPage } from './features/training/HealthPage';
+import { SupplementsPage } from './features/training/SupplementsPage';
+import { ReminderPage } from './features/training/reminders/ReminderPage';
+import { validateReminderSearch } from './features/training/reminders/search';
+import { useReminderSync } from './features/training/reminders/sync';
 import './features/training/training.css';
 
 /** El tema guardado en la cuenta manda al cargar (así se sincroniza entre dispositivos). */
@@ -59,16 +63,16 @@ function TabBar({ path }: { path: string }) {
 function Shell() {
   useAccountTheme();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const focus = path.startsWith('/entreno/sesion');
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [path]);
+  // El menú inferior se ve siempre, también dentro de los flujos de Fitness.
   return (
-    <div className={`shell ${focus ? 'focus' : ''}`}>
+    <div className="shell">
       <main className="screen">
         <Outlet />
       </main>
-      {!focus && <TabBar path={path} />}
+      <TabBar path={path} />
       <Toaster />
     </div>
   );
@@ -77,7 +81,7 @@ function Shell() {
 function HealthRoute() {
   return (
     <section className="stack training">
-      <BackTo to="/fitness" label="Fitness" />
+      <SubHeader back={{ to: '/fitness' }} backLabel="Fitness" eyebrow="Garmin" title="Salud" />
       <HealthPage />
     </section>
   );
@@ -91,6 +95,11 @@ function SimulatorRoute() {
   );
 }
 
+function ReminderRoute() {
+  const search = useSearch({ strict: false }) as ReturnType<typeof validateReminderSearch>;
+  return <ReminderPage search={search} />;
+}
+
 const rootRoute = createRootRoute({ component: Shell });
 const go = (to: string) => () => {
   throw redirect({ to, replace: true });
@@ -99,7 +108,13 @@ const trainingRoute = createRoute({ getParentRoute: () => rootRoute, path: '/ent
 const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: '/', beforeLoad: go('/objetivos') }),
   createRoute({ getParentRoute: () => rootRoute, path: '/objetivos', component: GoalsPage }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/finanzas', component: FinancePanel }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/finanzas',
+    // ?revisar=<id> llega desde el aviso push de un movimiento nuevo.
+    validateSearch: (s: Record<string, unknown>): { revisar?: string } => (typeof s.revisar === 'string' && /^[0-9a-f-]{36}$/i.test(s.revisar) ? { revisar: s.revisar } : {}),
+    component: FinancePanel,
+  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/finanzas/movimientos',
@@ -114,12 +129,15 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: '/ajustes', beforeLoad: go('/cuenta') }),
   createRoute({ getParentRoute: () => rootRoute, path: '/simulador', beforeLoad: go('/finanzas/simulador') }),
   createRoute({ getParentRoute: () => rootRoute, path: '/entreno/salud', beforeLoad: go('/fitness/salud') }),
+  // Se abre desde el aviso del suplemento; fuera de TrainingLayout porque no necesita bloque de Excel.
+  createRoute({ getParentRoute: () => rootRoute, path: '/entreno/recordatorio', validateSearch: validateReminderSearch, component: ReminderRoute }),
   trainingRoute.addChildren([
     createRoute({ getParentRoute: () => trainingRoute, path: '/', component: HomePage }),
     createRoute({ getParentRoute: () => trainingRoute, path: 'plan', component: PlanPage }),
     createRoute({ getParentRoute: () => trainingRoute, path: 'sesion/$week/$day', component: SessionPage }),
     createRoute({ getParentRoute: () => trainingRoute, path: 'excel', component: ExcelPage }),
     createRoute({ getParentRoute: () => trainingRoute, path: 'ajustes', component: SettingsPage }),
+    createRoute({ getParentRoute: () => trainingRoute, path: 'suplementos', component: SupplementsPage }),
   ]),
 ]);
 const router = createRouter({ routeTree });
@@ -132,6 +150,7 @@ declare module '@tanstack/react-router' {
 
 export default function App() {
   const { status } = useAuth();
+  useReminderSync(status === 'authenticated');
   if (status === 'loading') return <main className="screen center" aria-busy="true" />;
   if (status === 'anonymous') return <LoginPage />;
   return <RouterProvider router={router} />;
