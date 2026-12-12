@@ -489,3 +489,10 @@ button.card.box.ink, button.card.box.accent { border-color: transparent; }
 .token-box { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; word-break: break-all; padding: 10px 12px; border-radius: var(--radius-sm, 10px); background: var(--surface-2); user-select: all; }
 .steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
 .steps code { font-size: 0.8rem; background: var(--surface-2); padding: 1px 5px; border-radius: 5px; }
+.shortcut-guide > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.shortcut-guide[open] > summary { margin-bottom: 10px; }
+.steps > li { line-height: 1.5; }
+.steps-sub { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.copy-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 0; padding: 2px 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); font-weight: 500; vertical-align: baseline; max-width: 100%; }
+.copy-chip code { background: none; padding: 0; font-size: 0.8rem; word-break: break-all; text-align: left; }
+button.copy-chip { min-height: 0; height: auto; padding: 1px 7px; border-radius: 6px; line-height: 1.4; margin: 1px 0; }

@@ -1,71 +1,163 @@
 import { useState, type FormEvent } from 'react';
+import { Hourglass, Mail, ShieldX } from 'lucide-react';
 import { useAuth } from './AuthContext';
-import { GOOGLE_START, googleMessage, takeReturnParam, useGoogleEnabled } from './google';
+import { GOOGLE_START, clearAccessStatus, googleMessage, returnCode, storedAccessStatus, useGoogleEnabled, type AccessStatus } from './google';
 import { GoogleLogo } from './GoogleLogo';
+import './auth.css';
 
-/** Aviso de vuelta de Google (?auth_error=google_*), leído una vez al cargar. Pendiente no es un error. */
-const returnCode = takeReturnParam('auth_error')?.replace(/^google_/, '') ?? null;
-const returnNotice = returnCode === 'pending' ? googleMessage(returnCode) : null;
-const returnError = returnCode && returnCode !== 'pending' ? googleMessage(returnCode) : null;
+/** Error de vuelta de Google que no es un estado de la cuenta (pending/rejected van a la espera de activación). */
+const returnError = returnCode && returnCode !== 'pending' && returnCode !== 'rejected' ? googleMessage(returnCode) : null;
 
 export function LoginPage() {
+  const [status, setStatus] = useState<AccessStatus | null>(storedAccessStatus);
+  if (status)
+    return (
+      <AccessWaitPage
+        status={status}
+        onBack={() => {
+          clearAccessStatus();
+          setStatus(null);
+        }}
+      />
+    );
+  return <SignIn />;
+}
+
+function Brand() {
+  return (
+    <header className="auth-brand">
+      <span className="auth-logo">
+        <img src="/logo.svg" alt="" width="88" height="88" />
+      </span>
+      <h1 id="auth-title">NySo’s</h1>
+      <p className="auth-tagline">Tus objetivos, finanzas y entreno, en un solo sitio.</p>
+    </header>
+  );
+}
+
+function SignIn() {
   const { login } = useAuth();
+  const google = useGoogleEnabled();
   const [error, setError] = useState<string | null>(returnError);
   const [pending, setPending] = useState(false);
   const [toGoogle, setToGoogle] = useState(false);
-  const google = useGoogleEnabled();
+  // Con Google disponible el email queda como alternativa plegada; sin él, el formulario es la única vía.
+  const [withEmail, setWithEmail] = useState(false);
+  const showForm = withEmail || google.data === false;
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     setPending(true);
-    setError(await login(String(form.get('email')), String(form.get('password'))));
+    const result = await login(String(form.get('email')), String(form.get('password')));
+    setError(result);
     setPending(false);
   }
 
   return (
-    <main className="screen center">
-      <form className="card stack" onSubmit={onSubmit} aria-labelledby="login-title">
-        <img src="/logo.svg" alt="" width="64" height="64" style={{ borderRadius: 16 }} />
-        <h1 id="login-title">NySo's</h1>
-        <label className="field">
-          Usuario o email
-          <input name="email" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
-        </label>
-        <label className="field">
-          Contraseña
-          <input name="password" type="password" autoComplete="current-password" required />
-        </label>
-        {returnNotice && !error && (
-          <p role="status" className="notice small">
-            {returnNotice}
+    <main className="auth" aria-labelledby="auth-title">
+      <div className="auth-glow" aria-hidden="true" />
+      <Brand />
+
+      <section className="auth-panel">
+        {google.data && (
+          <a className="button auth-google" href={GOOGLE_START} aria-disabled={toGoogle} onClick={() => setToGoogle(true)}>
+            <span className="auth-google-mark">
+              <GoogleLogo size={18} />
+            </span>
+            {toGoogle ? 'Abriendo Google…' : 'Continuar con Google'}
+          </a>
+        )}
+
+        {google.data && !showForm && (
+          <button type="button" className="ghost auth-alt" onClick={() => setWithEmail(true)}>
+            <Mail size={17} aria-hidden="true" /> Entrar con email y contraseña
+          </button>
+        )}
+
+        {google.data && showForm && (
+          <p className="divider muted small" aria-hidden="true">
+            o con tu email
           </p>
         )}
+
+        {showForm && (
+          <form className="stack-sm auth-form" onSubmit={onSubmit}>
+            <label className="field">
+              <span className="sr-only">Usuario o email</span>
+              <input
+                name="email"
+                type="text"
+                placeholder="Usuario o email"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                autoFocus={withEmail}
+              />
+            </label>
+            <label className="field">
+              <span className="sr-only">Contraseña</span>
+              <input name="password" type="password" placeholder="Contraseña" autoComplete="current-password" required />
+            </label>
+            <button className="primary block" disabled={pending || toGoogle}>
+              {pending ? 'Entrando…' : 'Entrar'}
+            </button>
+          </form>
+        )}
+
         {error && (
-          <p role="alert" className="error">
+          <p role="alert" className="auth-error">
             {error}
           </p>
         )}
-        <button className="primary" disabled={pending || toGoogle}>
-          {pending ? 'Entrando…' : 'Entrar'}
-        </button>
-        {google.data && (
-          <>
-            <p className="divider muted small" aria-hidden="true">
-              o
-            </p>
-            <a
-              className="button google"
-              href={GOOGLE_START}
-              aria-disabled={toGoogle}
-              onClick={() => setToGoogle(true)}
-            >
-              <GoogleLogo />
-              {toGoogle ? 'Abriendo Google…' : 'Continuar con Google'}
-            </a>
-          </>
+        <p className="auth-foot muted small">Acceso privado. Las cuentas nuevas necesitan la aprobación del administrador.</p>
+      </section>
+    </main>
+  );
+}
+
+/** Espera de activación: la cuenta de Google ha pedido acceso y el administrador aún no la ha aprobado (o la denegó). */
+function AccessWaitPage({ status, onBack }: { status: AccessStatus; onBack: () => void }) {
+  const [checking, setChecking] = useState(false);
+  const rejected = status === 'rejected';
+  return (
+    <main className="auth" aria-labelledby="wait-title">
+      <div className="auth-glow" aria-hidden="true" />
+      <section className="auth-wait">
+        <span className={`auth-wait-icon${rejected ? ' rejected' : ''}`} aria-hidden="true">
+          {rejected ? <ShieldX size={34} /> : <Hourglass size={34} />}
+        </span>
+        <p className="eyebrow">{rejected ? 'Acceso denegado' : 'Pendiente de activación'}</p>
+        <h1 id="wait-title">{rejected ? 'No puedes entrar con esta cuenta' : 'Tu solicitud está en revisión'}</h1>
+        <p className="muted">
+          {rejected
+            ? 'El administrador ha denegado el acceso a esta cuenta de Google. Si crees que es un error, contacta con él.'
+            : 'Hemos avisado al administrador. Cuando active tu cuenta podrás entrar con Google; no hace falta que vuelvas a pedirlo.'}
+        </p>
+
+        {!rejected && (
+          <ol className="auth-steps">
+            <li className="done">Solicitud enviada</li>
+            <li className="current">El administrador la revisa</li>
+            <li>Entras en NySo’s</li>
+          </ol>
         )}
-      </form>
+      </section>
+
+      <section className="auth-panel">
+        {!rejected && (
+          <a className="button auth-google" href={GOOGLE_START} aria-disabled={checking} onClick={() => setChecking(true)}>
+            <span className="auth-google-mark">
+              <GoogleLogo size={18} />
+            </span>
+            {checking ? 'Comprobando…' : 'Comprobar si ya está activa'}
+          </a>
+        )}
+        <button type="button" className={rejected ? 'auth-google' : 'ghost auth-alt'} onClick={onBack}>
+          Usar otra cuenta
+        </button>
+      </section>
     </main>
   );
 }
