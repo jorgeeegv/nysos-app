@@ -42,9 +42,10 @@
   --shadow-float: 0 10px 30px -10px rgb(17 17 19 / 0.28), 0 2px 6px rgb(17 17 19 / 0.06);
   --shadow-card: 0 1px 2px rgb(17 17 19 / 0.04);
 
-  /* Menú inferior: en iPhone con Face ID se apoya sobre el indicador de inicio; en iPhone SE, a 12 px del borde. */
+  /* Menú inferior pegado al final, como la barra flotante nativa de iOS 26: invade la safe area y queda
+     justo por encima del indicador de inicio (≈ 8 px de margen + 5 px de alto). iPhone 13: 34 − 20 = 14 px; iPhone SE: 8 px. */
   --tab-h: 66px;
-  --tab-bottom: calc(max(env(safe-area-inset-bottom) - 10px, 0px) + 12px);
+  --tab-bottom: max(calc(env(safe-area-inset-bottom) - 20px), 8px);
   --tab-clear: calc(var(--tab-bottom) + var(--tab-h));
 
   --radius: 22px;
