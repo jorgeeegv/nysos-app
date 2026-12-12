@@ -3,16 +3,14 @@ import { Link, type LinkProps } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarDays, Check, ChevronRight, Dumbbell, HeartPulse, History, ListChecks, Moon, Pill, Settings2, Sheet as SheetIcon } from 'lucide-react';
 import { api } from '../../api/client';
-import { Meter, Ring } from '../../ui/Meter';
+import { Ring } from '../../ui/Meter';
 import { PageHead } from '../../ui/Tile';
 import { activeBlock, useTrainingStore } from '../training/store';
 import { blockStats, dayTitle, recentSessions, toggleIntake, viewOf, weekSummary, type BlockView, type RecentSession } from '../training/model';
 import { WEEKDAYS, WEEKDAYS_SHORT, addDaysIso, fmtDate, localIso } from '../training/dates';
 import { weekTag } from '../training/excel/notation';
 import { useGarminAutoSync } from './useGarminAutoSync';
-
-const STEP_GOAL = 10_000;
-const fmtSleep = (s: number) => `${Math.floor(s / 3600)}h ${String(Math.round((s % 3600) / 60)).padStart(2, '0')}m`;
+import { WellnessCard } from './WellnessCard';
 
 function useGarminToday(today: string) {
   const status = useQuery({
@@ -27,8 +25,13 @@ function useGarminToday(today: string) {
     enabled: Boolean(status.data?.lastSyncAt),
     queryFn: async () => (await api.GET('/training/daily', { params: { query: range } })).data ?? [],
   });
-  const todayRow = daily.data?.find((d) => d.day === today) ?? null;
-  return { connected: status.data?.connected ?? false, loading: status.isLoading, today: todayRow };
+  return {
+    connected: status.data?.connected ?? false,
+    loading: status.isLoading,
+    syncing: status.data?.syncing ?? false,
+    lastSyncAt: status.data?.lastSyncAt ?? null,
+    rows: daily.data ?? [],
+  };
 }
 
 export function FitnessPanel() {
@@ -60,6 +63,8 @@ export function FitnessPanel() {
       <PageHead eyebrow={fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })} title="Fitness" />
 
       <TodayHero view={view} slot={todaySlot ?? null} next={sum?.next ?? null} loading={store.status === 'loading'} />
+
+      <WellnessCard {...garmin} today={today} />
 
       <nav className="fx-menu" aria-label="Fitness">
         <MenuItem link={{ to: '/entreno' }} icon={<CalendarDays size={20} />} label="Semana" meta={sum?.stats.planned ? `${sum.stats.done}/${sum.stats.planned} hechos` : "Sin entrenos"} />
@@ -106,8 +111,6 @@ export function FitnessPanel() {
           </div>
         </Link>
       )}
-
-      <HealthCard loading={garmin.loading} connected={garmin.connected} today={garmin.today} />
 
       {view && upcoming.length > 0 && (
         <section className="card stack-sm" aria-labelledby="up-title">
@@ -202,49 +205,6 @@ function RecentRow({ r }: { r: RecentSession }) {
         <div className="recent-row">{inner}</div>
       )}
     </li>
-  );
-}
-
-type GarminDay = ReturnType<typeof useGarminToday>['today'];
-
-/** Salud de hoy en una sola tarjeta: tres cifras en fila, que caben igual en un iPhone SE que en un Pro Max. */
-function HealthCard({ loading, connected, today }: { loading: boolean; connected: boolean; today: GarminDay }) {
-  if (loading) return null;
-  if (!connected)
-    return (
-      <Link to="/fitness/salud" className="card row between plain">
-        <span>
-          <strong>Conecta Garmin</strong>
-          <small className="muted block-text">Sueño, pasos y calorías de tu reloj, cada día.</small>
-        </span>
-        <ChevronRight size={18} className="muted" aria-hidden="true" />
-      </Link>
-    );
-  const g = today;
-  return (
-    <Link to="/fitness/salud" className="card health-card plain" aria-label="Salud de hoy">
-      <div className="row between">
-        <h2>Salud hoy</h2>
-        <span className="muted small">{g?.restingHr != null ? `FC reposo ${g.restingHr} ppm` : 'Garmin'}</span>
-      </div>
-      <div className="health-trio">
-        <div>
-          <span className="muted small">
-            <Moon size={14} aria-hidden="true" /> Sueño
-          </span>
-          <b className="num">{g?.sleepSeconds ? fmtSleep(g.sleepSeconds) : '—'}</b>
-        </div>
-        <div>
-          <span className="muted small">Pasos</span>
-          <b className="num">{g?.steps != null ? g.steps.toLocaleString('es-ES') : '—'}</b>
-          <Meter value={(g?.steps ?? 0) / STEP_GOAL} tone={(g?.steps ?? 0) >= STEP_GOAL ? 'good' : 'accent'} label="Pasos frente a la meta diaria" />
-        </div>
-        <div>
-          <span className="muted small">Kcal</span>
-          <b className="num">{g?.caloriesTotal != null ? g.caloriesTotal.toLocaleString('es-ES') : '—'}</b>
-        </div>
-      </div>
-    </Link>
   );
 }
 

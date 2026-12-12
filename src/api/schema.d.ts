@@ -2273,6 +2273,14 @@ export interface paths {
                             hrvLastNightAvg: number | null;
                             caloriesTotal: number | null;
                             intensityMinutes: number | null;
+                            sleepDeepSeconds: number | null;
+                            sleepLightSeconds: number | null;
+                            sleepRemSeconds: number | null;
+                            sleepAwakeSeconds: number | null;
+                            sleepStart: string | null;
+                            sleepEnd: string | null;
+                            sleepQualifier: string | null;
+                            stepGoal: number | null;
                         }[];
                     };
                 };
