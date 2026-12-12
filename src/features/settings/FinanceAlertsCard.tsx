@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { PushCard } from '../training/reminders/ui';
+import { ShortcutGuide } from './ShortcutGuide';
 import { toast, useConfirm } from '../training/ui';
 import { useAccounts, useCreateIngestToken, useIngestToken, useNotifySettings, useRevokeIngestToken, useSaveNotifySettings, useSetIngestAccount, type NotifySettings } from '../finance/data';
 
@@ -124,23 +125,7 @@ function ShortcutCard() {
         </p>
       )}
 
-      <details>
-        <summary className="small">Cómo crear la automatización</summary>
-        <ol className="steps">
-          <li>
-            Atajos → Automatización → Nueva → <strong>Transacción</strong> (elige tus tarjetas) o <strong>Notificación</strong> (app CaixaBank o Cobee). Marca «Ejecutar
-            inmediatamente».
-          </li>
-          <li>
-            Acción <strong>Obtener contenido de URL</strong>: URL <code>{INGEST_URL}</code>, método POST, cabecera <code>Authorization</code> = <code>Bearer</code> + tu token.
-          </li>
-          <li>
-            Cuerpo JSON. Transacción: <code>amount</code> = Importe, <code>merchant</code> = Comercio, <code>card</code> = Tarjeta. Notificación: <code>text</code> = Cuerpo y{' '}
-            <code>account</code> = nombre de la cuenta (p. ej. Cobee).
-          </li>
-          <li>Si el mismo pago llega por los dos lados en 15 minutos, se guarda una sola vez.</li>
-        </ol>
-      </details>
+      <ShortcutGuide url={INGEST_URL} token={token} copy={(t, w) => void copy(t, w)} />
 
       <div className="row" style={{ gap: 8 }}>
         <button type="button" className={i?.configured ? 'grow' : 'primary grow'} disabled={create.isPending} onClick={() => void generate()}>
