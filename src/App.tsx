@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect, RouterProvider, useRouterState, useSearch } from '@tanstack/react-router';
 import { Dumbbell, Target, UserRound, Wallet } from 'lucide-react';
 import { useAuth } from './features/auth/AuthContext';
@@ -7,6 +7,7 @@ import { useAccount } from './features/settings/account';
 import { Toaster } from './features/training/ui';
 import { setTheme } from './lib/theme';
 import { useAvatar } from './lib/avatar';
+import { TAB_ROOTS, transitionTypes } from './lib/transition';
 import { LoginPage } from './features/auth/LoginPage';
 import { GoalsPage } from './features/goals/GoalsPage';
 import { FinancePanel } from './features/finance/FinancePanel';
@@ -36,10 +37,10 @@ function useAccountTheme() {
 }
 
 const TABS = [
-  { to: '/objetivos', label: 'Objetivos', icon: Target, match: ['/objetivos'] },
-  { to: '/finanzas', label: 'Finanzas', icon: Wallet, match: ['/finanzas'] },
-  { to: '/fitness', label: 'Fitness', icon: Dumbbell, match: ['/fitness', '/entreno'] },
-  { to: '/cuenta', label: 'Cuenta', icon: UserRound, match: ['/cuenta'] },
+  { to: '/objetivos', label: 'Objetivos', icon: Target, match: TAB_ROOTS[0] },
+  { to: '/finanzas', label: 'Finanzas', icon: Wallet, match: TAB_ROOTS[1] },
+  { to: '/fitness', label: 'Fitness', icon: Dumbbell, match: TAB_ROOTS[2] },
+  { to: '/cuenta', label: 'Cuenta', icon: UserRound, match: TAB_ROOTS[3] },
 ] as const;
 
 /** Menú flotante con efecto cristal: el contenido hace scroll por debajo. */
@@ -62,16 +63,23 @@ function TabBar({ path }: { path: string }) {
 
 function Shell() {
   useAccountTheme();
+  useViewportReset();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  useEffect(() => {
-    window.scrollTo({ top: 0 });
-  }, [path]);
-  // El menú inferior se ve siempre, también dentro de los flujos de Fitness.
+  // resolvedLocation cambia dentro de la transición (location cambia antes): la captura de la pantalla
+  // saliente conserva su scroll y la entrante ya está arriba. Layout effect para que ocurra antes de pintar.
+  const shown = useRouterState({ select: (s) => s.resolvedLocation?.pathname });
+  const scroller = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    scroller.current?.scrollTo({ top: 0 });
+  }, [shown]);
+  // El menú inferior se ve siempre: el documento no hace scroll, solo .scroller, así el menú no depende del viewport de iOS.
   return (
     <div className="shell">
-      <main className="screen">
-        <Outlet />
-      </main>
+      <div className="scroller" ref={scroller}>
+        <main className="screen">
+          <Outlet />
+        </main>
+      </div>
       <TabBar path={path} />
       <Toaster />
     </div>
@@ -98,6 +106,30 @@ function SimulatorRoute() {
 function ReminderRoute() {
   const search = useSearch({ strict: false }) as ReturnType<typeof validateReminderSearch>;
   return <ReminderPage search={search} />;
+}
+
+/**
+ * iOS 26 deja visualViewport.offsetTop > 0 al cerrar el teclado y desplaza todo lo position: fixed
+ * (https://developer.apple.com/forums/thread/800125). Como el documento nunca hace scroll aquí, devolverlo a 0 es seguro.
+ */
+function useViewportReset() {
+  useEffect(() => {
+    const vv = window.visualViewport;
+    let raf = 0;
+    const reset = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        if (window.scrollY !== 0 || (vv && vv.offsetTop !== 0 && vv.scale === 1)) window.scrollTo(0, 0);
+      });
+    };
+    document.addEventListener('focusout', reset);
+    vv?.addEventListener('resize', reset);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener('focusout', reset);
+      vv?.removeEventListener('resize', reset);
+    };
+  }, []);
 }
 
 const rootRoute = createRootRoute({ component: Shell });
@@ -140,7 +172,13 @@ const routeTree = rootRoute.addChildren([
     createRoute({ getParentRoute: () => trainingRoute, path: 'suplementos', component: SupplementsPage }),
   ]),
 ]);
-const router = createRouter({ routeTree });
+const router = createRouter({
+  routeTree,
+  // View Transitions API (Safari 18+, Chrome 111+); donde no existe, navega sin animación.
+  defaultViewTransition: {
+    types: ({ fromLocation, toLocation, pathChanged }) => (pathChanged ? transitionTypes(fromLocation?.pathname, toLocation.pathname) : false),
+  },
+});
 
 declare module '@tanstack/react-router' {
   interface Register {
