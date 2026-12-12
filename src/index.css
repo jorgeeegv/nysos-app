@@ -43,9 +43,9 @@
   --shadow-card: 0 1px 2px rgb(17 17 19 / 0.04);
 
   /* Menú inferior pegado al final, como la barra flotante nativa de iOS 26: invade la safe area y queda
-     justo por encima del indicador de inicio (≈ 8 px de margen + 5 px de alto). iPhone 13: 34 − 20 = 14 px; iPhone SE: 8 px. */
+     justo por encima del indicador de inicio (≈ 8 px de margen + 5 px de alto). iPhone 13: 34 − 14 = 20 px (7 px libres sobre el indicador); iPhone SE: 8 px. */
   --tab-h: 66px;
-  --tab-bottom: max(calc(env(safe-area-inset-bottom) - 20px), 8px);
+  --tab-bottom: max(calc(env(safe-area-inset-bottom) - 14px), 8px);
   --tab-clear: calc(var(--tab-bottom) + var(--tab-h));
 
   --radius: 22px;
