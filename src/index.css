@@ -130,6 +130,12 @@ p { margin: 0; }
 a { color: inherit; }
 
 /* ───────── Layout base ───────── */
+/* El documento no hace scroll: lo hace .scroller. Así el menú fijo no se descoloca con el viewport de iOS (teclado, barra de Safari). */
+.shell { position: fixed; inset: 0; overflow: hidden; }
+.scroller {
+  position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch; view-transition-name: screen;
+}
 .screen {
   padding: calc(env(safe-area-inset-top) + 20px) max(16px, env(safe-area-inset-right)) calc(var(--tab-clear) + 28px) max(16px, env(safe-area-inset-left));
   max-width: 760px; margin: 0 auto; overflow-x: clip;
@@ -232,6 +238,10 @@ button.block, a.button.block { width: 100%; }
 button.small, a.button.small { min-height: 36px; padding: 6px 14px; font-size: 0.88rem; }
 button.icon { width: 40px; min-height: 40px; padding: 0; border-radius: 50%; }
 button:disabled { opacity: 0.45; cursor: default; }
+a.button[aria-disabled='true'] { opacity: 0.45; pointer-events: none; }
+/* «o» entre el formulario y los proveedores externos. */
+.divider { display: flex; align-items: center; gap: 12px; margin: 0; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 .card.ink a.button:not(.primary), .card.ink button:not(.primary) { background: rgb(255 255 255 / 0.08); border-color: transparent; color: var(--on-ink); }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; color: var(--muted); font-weight: 500; }
 .row > .field { min-width: 0; }
@@ -303,8 +313,9 @@ input[type='date'], input[type='month'] { -webkit-appearance: none; appearance: 
 
 /* ───────── Menú flotante (glass) ───────── */
 .tabbar {
-  position: fixed; z-index: 30; left: 50%; transform: translateX(-50%);
+  position: fixed; z-index: 30; left: 0; right: 0; margin-inline: auto;
   bottom: var(--tab-bottom); width: min(calc(100% - 24px), 440px); height: var(--tab-h);
+  view-transition-name: tabbar;
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px;
   border-radius: 30px; background: var(--glass); border: 1px solid var(--glass-border);
   -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
@@ -326,12 +337,48 @@ input[type='date'], input[type='month'] { -webkit-appearance: none; appearance: 
 /* Difuminado inferior para que el contenido “pase por debajo” del menú. */
 .shell::after {
   content: ''; position: fixed; inset: auto 0 0 0; height: calc(var(--tab-clear) + 24px); pointer-events: none; z-index: 20;
-  background: linear-gradient(to top, var(--bg) 10%, transparent);
+  background: linear-gradient(to top, var(--bg) 10%, transparent); view-transition-name: tabfade;
 }
 
-/* Entrada suave de cada panel */
-.screen > * { animation: rise 0.35s var(--ease) backwards; }
+/* Entrada suave de cada panel (solo donde no hay View Transitions; si no, se sumarían dos animaciones). */
+@supports not (view-transition-name: none) {
+  .screen > * { animation: rise 0.35s var(--ease) backwards; }
+}
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+
+/* ───────── Transiciones entre pantallas (View Transitions API) ─────────
+   Solo se anima la pantalla; el menú y el resto quedan quietos. Pestañas: deslizan según su orden.
+   Detalle: entra desde la derecha y la anterior se queda atrás (estilo iOS). */
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.34s; animation-timing-function: var(--ease); }
+::view-transition-old(root), ::view-transition-new(root), ::view-transition-group(tabbar), ::view-transition-group(tabfade),
+::view-transition-old(tabfade), ::view-transition-new(tabfade) { animation: none; }
+::view-transition-image-pair(screen) { isolation: auto; }
+::view-transition-old(screen), ::view-transition-new(screen) { mix-blend-mode: normal; height: 100%; }
+
+html:active-view-transition-type(tab-forward) {
+  &::view-transition-old(screen) { animation-name: vt-out-left; }
+  &::view-transition-new(screen) { animation-name: vt-in-right; }
+}
+html:active-view-transition-type(tab-back) {
+  &::view-transition-old(screen) { animation-name: vt-out-right; }
+  &::view-transition-new(screen) { animation-name: vt-in-left; }
+}
+html:active-view-transition-type(push) {
+  &::view-transition-old(screen) { animation-name: vt-recede; }
+  &::view-transition-new(screen) { animation-name: vt-push-in; }
+}
+html:active-view-transition-type(pop) {
+  &::view-transition-old(screen) { animation-name: vt-pop-out; z-index: 1; }
+  &::view-transition-new(screen) { animation-name: vt-return; }
+}
+@keyframes vt-out-left { to { opacity: 0; transform: translateX(-24%); } }
+@keyframes vt-in-right { from { opacity: 0; transform: translateX(24%); } }
+@keyframes vt-out-right { to { opacity: 0; transform: translateX(24%); } }
+@keyframes vt-in-left { from { opacity: 0; transform: translateX(-24%); } }
+@keyframes vt-push-in { from { transform: translateX(100%); box-shadow: -12px 0 32px rgb(0 0 0 / 0); } to { box-shadow: -12px 0 32px rgb(0 0 0 / 0.12); } }
+@keyframes vt-recede { to { opacity: 0.5; transform: translateX(-28%); } }
+@keyframes vt-pop-out { to { transform: translateX(100%); } }
+@keyframes vt-return { from { opacity: 0.5; transform: translateX(-28%); } }
 
 /* ───────── Flujo por pasos (stepper) ───────── */
 dialog.flow {
@@ -377,7 +424,13 @@ dialog.flow::backdrop { background: rgb(0 0 0 / 0.4); -webkit-backdrop-filter: b
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  /* Sin desplazamientos: un fundido corto basta para no perder el contexto. */
+  ::view-transition-old(screen), ::view-transition-new(screen) { animation: 0.15s ease both !important; }
+  ::view-transition-old(screen) { animation-name: vt-fade-out !important; }
+  ::view-transition-new(screen) { animation-name: vt-fade-in !important; }
 }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
 
 /* Celdas del bento que son <button>: anulan el estilo de botón. */
 button.card.box {

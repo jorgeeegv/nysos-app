@@ -1,10 +1,20 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from './AuthContext';
+import { GOOGLE_START, googleMessage, takeReturnParam, useGoogleEnabled } from './google';
+import { GoogleLogo } from './GoogleLogo';
+
+/** Error de vuelta de Google (?auth_error=google_*), leído una vez al cargar. */
+function initialError() {
+  const code = takeReturnParam('auth_error');
+  return code?.startsWith('google_') ? googleMessage(code.slice('google_'.length)) : null;
+}
 
 export function LoginPage() {
   const { login } = useAuth();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
   const [pending, setPending] = useState(false);
+  const [toGoogle, setToGoogle] = useState(false);
+  const google = useGoogleEnabled();
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -32,9 +42,25 @@ export function LoginPage() {
             {error}
           </p>
         )}
-        <button className="primary" disabled={pending}>
+        <button className="primary" disabled={pending || toGoogle}>
           {pending ? 'Entrando…' : 'Entrar'}
         </button>
+        {google.data && (
+          <>
+            <p className="divider muted small" aria-hidden="true">
+              o
+            </p>
+            <a
+              className="button google"
+              href={GOOGLE_START}
+              aria-disabled={toGoogle}
+              onClick={() => setToGoogle(true)}
+            >
+              <GoogleLogo />
+              {toGoogle ? 'Abriendo Google…' : 'Continuar con Google'}
+            </a>
+          </>
+        )}
       </form>
     </main>
   );

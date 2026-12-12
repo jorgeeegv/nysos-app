@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Camera } from 'lucide-react';
 import { removeAvatar, saveAvatar, useAvatar } from '../../lib/avatar';
 import { Link } from '@tanstack/react-router';
@@ -11,6 +11,8 @@ import { fmtDate } from '../training/dates';
 import { shareFile } from '../training/share';
 import { toast, useConfirm } from '../training/ui';
 import { FinanceAlertsCard } from './FinanceAlertsCard';
+import { forgetReturnParam, googleMessage, takeReturnParam, useGoogleEnabled, useGoogleIdentity, useLinkGoogle, useUnlinkGoogle } from '../auth/google';
+import { GoogleLogo } from '../auth/GoogleLogo';
 import {
   ApiError,
   deviceLabel,
@@ -290,6 +292,7 @@ function SecurityCard() {
     <>
       <h2>Seguridad</h2>
       <PasswordForm />
+      <GoogleCard />
       <SessionsList />
     </>
   );
@@ -354,6 +357,61 @@ function PasswordForm() {
         </button>
       </div>
     </form>
+  );
+}
+
+function GoogleCard() {
+  const enabled = useGoogleEnabled();
+  const identity = useGoogleIdentity(enabled.data === true);
+  const link = useLinkGoogle();
+  const unlink = useUnlinkGoogle();
+  const confirm = useConfirm();
+  // Vuelta de Google tras vincular: ?google=linked o un código de error.
+  const [returned] = useState(() => takeReturnParam('google'));
+  const notice = returned && returned !== 'linked' ? googleMessage(returned) : null;
+  useEffect(() => {
+    if (forgetReturnParam('google') && returned === 'linked') toast('Cuenta de Google vinculada');
+  }, [returned]);
+
+  if (!enabled.data) return null;
+
+  async function onUnlink() {
+    const ok = await confirm.ask('Desvincular Google', 'Ya no podrás entrar con Google en NySo’s. Tu contraseña sigue funcionando.', 'Desvincular');
+    if (!ok) return;
+    unlink.mutate(undefined, { onSuccess: () => toast('Google desvinculado'), onError: () => toast('No se ha podido desvincular') });
+  }
+
+  return (
+    <div className="card stack-sm">
+      <div className="row between">
+        <strong className="row">
+          <GoogleLogo /> Google
+        </strong>
+        {identity.data?.linked && <span className="pill done">Vinculada</span>}
+      </div>
+      {identity.isPending && <p className="muted small">Cargando…</p>}
+      {identity.isError && <p className="muted small">No disponible sin conexión.</p>}
+      {identity.data && (
+        <p className="muted small break">
+          {identity.data.linked ? `Puedes entrar con ${identity.data.email ?? 'tu cuenta de Google'}.` : 'Vincula tu cuenta para entrar con Google sin contraseña.'}
+        </p>
+      )}
+      {notice && (
+        <p role="alert" className="error small">
+          {notice}
+        </p>
+      )}
+      {identity.data &&
+        (identity.data.linked ? (
+          <button type="button" className="small danger-text" disabled={unlink.isPending} onClick={() => void onUnlink()}>
+            Desvincular
+          </button>
+        ) : (
+          <button type="button" className="small" disabled={link.isPending} onClick={() => link.mutate(undefined, { onError: () => toast('No se ha podido abrir Google') })}>
+            {link.isPending ? 'Abriendo Google…' : 'Vincular cuenta de Google'}
+          </button>
+        ))}
+    </div>
   );
 }
 
