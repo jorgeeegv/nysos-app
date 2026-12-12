@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, onSessionExpired, refreshSession, setAccessToken } from '../../api/client';
+import { clearAccessStatus } from './google';
 
 type Status = 'loading' | 'anonymous' | 'authenticated';
 
@@ -18,7 +19,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Sin red se entra igual: la sesión no caduca y Entreno funciona sin conexión; la API se reintenta al volver.
-    void refreshSession().then((r) => setStatus(r === 'unauthorized' ? 'anonymous' : 'authenticated'));
+    void refreshSession().then((r) => {
+      if (r === 'ok') clearAccessStatus();
+      setStatus(r === 'unauthorized' ? 'anonymous' : 'authenticated');
+    });
     return onSessionExpired(() => {
       queryClient.clear();
       setStatus('anonymous');
@@ -29,6 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data, error } = await api.POST('/auth/login', { body: { email, password } });
     if (error || !data) return 'Email o contraseña incorrectos';
     setAccessToken(data.accessToken);
+    clearAccessStatus();
     setStatus('authenticated');
     return null;
   }, []);

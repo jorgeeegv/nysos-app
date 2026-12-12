@@ -91,3 +91,17 @@ export function useUnlinkGoogle() {
   });
 }
 
+
+/**
+ * Estado de una cuenta de Google sin usuario (?auth_error=google_pending|google_rejected). Se recuerda en el
+ * dispositivo para que la PWA reabra en la espera de activación y se borra al entrar o al «Usar otra cuenta».
+ */
+export type AccessStatus = 'pending' | 'rejected';
+const ACCESS_KEY = 'nysos/access-status';
+export const returnCode = takeReturnParam('auth_error')?.replace(/^google_/, '') ?? null;
+if (returnCode === 'pending' || returnCode === 'rejected') localStorage.setItem(ACCESS_KEY, returnCode);
+export function storedAccessStatus(): AccessStatus | null {
+  const v = localStorage.getItem(ACCESS_KEY);
+  return v === 'pending' || v === 'rejected' ? v : null;
+}
+export const clearAccessStatus = () => localStorage.removeItem(ACCESS_KEY);
