@@ -232,6 +232,10 @@ button.block, a.button.block { width: 100%; }
 button.small, a.button.small { min-height: 36px; padding: 6px 14px; font-size: 0.88rem; }
 button.icon { width: 40px; min-height: 40px; padding: 0; border-radius: 50%; }
 button:disabled { opacity: 0.45; cursor: default; }
+a.button[aria-disabled='true'] { opacity: 0.45; pointer-events: none; }
+/* «o» entre el formulario y los proveedores externos. */
+.divider { display: flex; align-items: center; gap: 12px; margin: 0; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 .card.ink a.button:not(.primary), .card.ink button:not(.primary) { background: rgb(255 255 255 / 0.08); border-color: transparent; color: var(--on-ink); }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; color: var(--muted); font-weight: 500; }
 .row > .field { min-width: 0; }
