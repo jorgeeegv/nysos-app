@@ -6,7 +6,7 @@ import { setTheme, type ThemePreference } from '../../lib/theme';
 type Body<P extends keyof paths, M extends 'patch' | 'put'> =
   NonNullable<paths[P][M]> extends { requestBody: { content: { 'application/json': infer B } } } ? B : never;
 
-export type Account = { id: string; email: string; displayName: string | null; theme: ThemePreference; createdAt: string };
+export type Account = { id: string; email: string; displayName: string | null; theme: ThemePreference; createdAt: string; isAdmin: boolean; hasPassword: boolean };
 export type Session = { id: string; createdAt: string; lastUsedAt: string; userAgent: string | null; current: boolean };
 export type ProfilePatch = Body<'/account/', 'patch'>;
 
@@ -69,7 +69,7 @@ export function useChangePassword() {
       const { error, response } = await api.PUT('/account/password', { body });
       if (!response.ok) fail(error, response);
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: sessionsKey }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: sessionsKey }), qc.invalidateQueries({ queryKey: accountKey, exact: true })]),
   });
 }
 
@@ -124,4 +124,45 @@ export function deviceLabel(ua: string | null): string {
           ? 'Safari'
           : null;
   return browser ? `${os} · ${browser}` : os;
+}
+
+export type AccessRequest = {
+  id: string;
+  method: 'google' | 'password';
+  email: string;
+  userAgent: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  attempts: number;
+  createdAt: string;
+  lastAttemptAt: string;
+  decidedAt: string | null;
+};
+const accessKey = ['account', 'access-requests'] as const;
+
+/** Solicitudes de acceso pendientes (solo administrador). Se refresca al volver a la app. */
+export function useAccessRequests(enabled: boolean) {
+  return useQuery({
+    queryKey: accessKey,
+    enabled,
+    queryFn: async (): Promise<AccessRequest[]> => {
+      const { data, error, response } = await api.GET('/account/access-requests/', { params: { query: { status: 'pending' } } });
+      if (!data) return fail(error, response);
+      return data;
+    },
+    refetchOnWindowFocus: true,
+  });
+}
+
+export function useDecideAccess() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, approve }: { id: string; approve: boolean }) => {
+      const params = { path: { id } };
+      const { error, response } = approve
+        ? await api.POST('/account/access-requests/{id}/approve', { params })
+        : await api.POST('/account/access-requests/{id}/reject', { params });
+      if (!response.ok) fail(error, response);
+    },
+    onSuccess: (_data, { id }) => qc.setQueryData<AccessRequest[]>(accessKey, (list) => list?.filter((r) => r.id !== id)),
+  });
 }

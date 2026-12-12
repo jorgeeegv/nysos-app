@@ -14,6 +14,8 @@ const MESSAGES: Record<string, string> = {
   google: 'Google no ha respondido. Vuelve a intentarlo en un momento.',
   not_linked: 'Esa cuenta de Google no está vinculada. Entra con tu contraseña y vincúlala en Ajustes › Seguridad.',
   in_use: 'Esa cuenta de Google ya está vinculada a otro usuario.',
+  pending: 'Solicitud de acceso enviada. Podrás entrar cuando el administrador la apruebe.',
+  rejected: 'El administrador ha denegado el acceso a esta cuenta.',
 };
 export const googleMessage = (code: string) => MESSAGES[code] ?? MESSAGES.google!;
 
