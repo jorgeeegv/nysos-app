@@ -3,15 +3,14 @@ import { useAuth } from './AuthContext';
 import { GOOGLE_START, googleMessage, takeReturnParam, useGoogleEnabled } from './google';
 import { GoogleLogo } from './GoogleLogo';
 
-/** Error de vuelta de Google (?auth_error=google_*), leído una vez al cargar. */
-function initialError() {
-  const code = takeReturnParam('auth_error');
-  return code?.startsWith('google_') ? googleMessage(code.slice('google_'.length)) : null;
-}
+/** Aviso de vuelta de Google (?auth_error=google_*), leído una vez al cargar. Pendiente no es un error. */
+const returnCode = takeReturnParam('auth_error')?.replace(/^google_/, '') ?? null;
+const returnNotice = returnCode === 'pending' ? googleMessage(returnCode) : null;
+const returnError = returnCode && returnCode !== 'pending' ? googleMessage(returnCode) : null;
 
 export function LoginPage() {
   const { login } = useAuth();
-  const [error, setError] = useState<string | null>(initialError);
+  const [error, setError] = useState<string | null>(returnError);
   const [pending, setPending] = useState(false);
   const [toGoogle, setToGoogle] = useState(false);
   const google = useGoogleEnabled();
@@ -37,6 +36,11 @@ export function LoginPage() {
           Contraseña
           <input name="password" type="password" autoComplete="current-password" required />
         </label>
+        {returnNotice && !error && (
+          <p role="status" className="notice small">
+            {returnNotice}
+          </p>
+        )}
         {error && (
           <p role="alert" className="error">
             {error}

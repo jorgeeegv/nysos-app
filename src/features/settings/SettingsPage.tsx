@@ -16,12 +16,15 @@ import { GoogleLogo } from '../auth/GoogleLogo';
 import {
   ApiError,
   deviceLabel,
+  useAccessRequests,
   useAccount,
+  useDecideAccess,
   useChangePassword,
   useChangeTheme,
   useRevokeSession,
   useSessions,
   useUpdateAccount,
+  type AccessRequest,
   type Account,
 } from './account';
 
@@ -55,7 +58,8 @@ export function SettingsPage() {
       <AppearanceCard />
       <TemplateCard />
       <FinanceAlertsCard />
-      <SecurityCard />
+      {account.data?.isAdmin && <AccessRequestsCard />}
+      <SecurityCard hasPassword={account.data?.hasPassword ?? true} />
 
       <button type="button" className="danger block" onClick={() => void onLogout()}>
         Cerrar sesión
@@ -287,18 +291,19 @@ function TemplateCard() {
 
 // ───────────────────────── Seguridad ─────────────────────────
 
-function SecurityCard() {
+function SecurityCard({ hasPassword }: { hasPassword: boolean }) {
   return (
     <>
       <h2>Seguridad</h2>
-      <PasswordForm />
+      <PasswordForm hasPassword={hasPassword} />
       <GoogleCard />
       <SessionsList />
     </>
   );
 }
 
-function PasswordForm() {
+/** Sin contraseña (alta con Google) se pone una primera contraseña sin pedir la actual. */
+function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
   const change = useChangePassword();
   const [open, setOpen] = useState(false);
   const [mismatch, setMismatch] = useState(false);
@@ -311,10 +316,10 @@ function PasswordForm() {
     if (next !== String(f.get('repeat'))) return setMismatch(true);
     setMismatch(false);
     try {
-      await change.mutateAsync({ currentPassword: String(f.get('current')), newPassword: next });
+      await change.mutateAsync({ currentPassword: hasPassword ? String(f.get('current')) : '-', newPassword: next });
       form.reset();
       setOpen(false);
-      toast('Contraseña cambiada. Se han cerrado las demás sesiones.');
+      toast(hasPassword ? 'Contraseña cambiada. Se han cerrado las demás sesiones.' : 'Contraseña creada. Ya puedes entrar también con ella.');
     } catch {
       /* se muestra abajo */
     }
@@ -323,17 +328,19 @@ function PasswordForm() {
   if (!open)
     return (
       <button type="button" onClick={() => setOpen(true)}>
-        Cambiar contraseña
+        {hasPassword ? 'Cambiar contraseña' : 'Crear contraseña'}
       </button>
     );
 
   return (
     <form className="card stack-sm" onSubmit={(e) => void onSubmit(e)}>
       <input type="text" name="username" autoComplete="username" hidden readOnly />
-      <label className="field">
-        Contraseña actual
-        <input name="current" type="password" autoComplete="current-password" required />
-      </label>
+      {hasPassword && (
+        <label className="field">
+          Contraseña actual
+          <input name="current" type="password" autoComplete="current-password" required />
+        </label>
+      )}
       <label className="field">
         Nueva contraseña
         <input name="next" type="password" autoComplete="new-password" minLength={12} required />
@@ -353,7 +360,7 @@ function PasswordForm() {
           Cancelar
         </button>
         <button type="submit" className="grow primary" disabled={change.isPending}>
-          {change.isPending ? 'Cambiando…' : 'Cambiar'}
+          {change.isPending ? 'Guardando…' : hasPassword ? 'Cambiar' : 'Crear'}
         </button>
       </div>
     </form>
@@ -412,6 +419,69 @@ function GoogleCard() {
           </button>
         ))}
     </div>
+  );
+}
+
+/** Solicitudes de acceso (solo administrador): quien intenta entrar sin usuario espera aquí a que se apruebe. */
+function AccessRequestsCard() {
+  const requests = useAccessRequests(true);
+  const decide = useDecideAccess();
+  const confirm = useConfirm();
+  const loaded = requests.isSuccess;
+  // El aviso push abre /ajustes#solicitudes: la sección se pinta después de cargar, así que se lleva a la vista a mano.
+  useEffect(() => {
+    if (loaded && window.location.hash === '#solicitudes') document.getElementById('solicitudes')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [loaded]);
+
+  async function onDecide(r: AccessRequest, approve: boolean) {
+    if (approve) {
+      const ok = await confirm.ask('Permitir acceso', `${r.email} tendrá su propia cuenta en NySo’s y podrá entrar${r.method === 'google' ? ' con Google' : ' con la contraseña que eligió'}.`, 'Permitir');
+      if (!ok) return;
+    }
+    decide.mutate(
+      { id: r.id, approve },
+      {
+        onSuccess: () => toast(approve ? `Acceso permitido a ${r.email}` : 'Solicitud denegada'),
+        onError: (err) => toast(err instanceof ApiError && err.code === 'email_taken' ? 'Ya existe un usuario con ese email' : 'No se ha podido guardar'),
+      },
+    );
+  }
+
+  return (
+    <>
+      <h2 id="solicitudes">Solicitudes de acceso</h2>
+      <div className="card stack-sm">
+        {requests.isPending && <p className="muted small">Cargando…</p>}
+        {requests.isError && <p className="muted small">No disponible sin conexión.</p>}
+        {requests.data?.length === 0 && <p className="muted small">No hay solicitudes. Solo tú puedes crear usuario; si alguien más intenta entrar, aparecerá aquí.</p>}
+        {!!requests.data?.length && (
+          <ul className="list compact">
+            {requests.data.map((r) => (
+              <li key={r.id} className="stack-sm">
+                <span className="break">
+                  <strong className="row">
+                    {r.method === 'google' && <GoogleLogo size={14} />}
+                    {r.email}
+                  </strong>
+                  <small className="muted">
+                    {r.method === 'google' ? 'Con Google' : 'Con contraseña'} · {deviceLabel(r.userAgent)} · {relative(r.lastAttemptAt)}
+                    {r.attempts > 1 && ` · ${r.attempts} intentos`}
+                  </small>
+                </span>
+                <div className="row">
+                  <button type="button" className="small grow" disabled={decide.isPending} onClick={() => void onDecide(r, false)}>
+                    Denegar
+                  </button>
+                  <button type="button" className="small grow primary" disabled={decide.isPending} onClick={() => void onDecide(r, true)}>
+                    Permitir
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
   );
 }
 
