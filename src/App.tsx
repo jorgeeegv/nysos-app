@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
-import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect, RouterProvider, useRouterState, useSearch } from '@tanstack/react-router';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { createRootRoute, createRoute, createRouter, Link, useNavigate, Outlet, redirect, RouterProvider, useRouterState, useSearch } from '@tanstack/react-router';
 import { Dumbbell, Target, UserRound, Wallet } from 'lucide-react';
 import { useAuth } from './features/auth/AuthContext';
 import { SettingsPage as AccountPage } from './features/settings/SettingsPage';
@@ -8,6 +8,7 @@ import { Toaster } from './features/training/ui';
 import { setTheme } from './lib/theme';
 import { useAvatar } from './lib/avatar';
 import { TAB_ROOTS, transitionTypes } from './lib/transition';
+import { ownsHorizontalGesture, swipeTarget } from './lib/swipe';
 import { LoginPage } from './features/auth/LoginPage';
 import { GoalsPage } from './features/goals/GoalsPage';
 import { FinancePanel } from './features/finance/FinancePanel';
@@ -72,6 +73,7 @@ function Shell() {
   useLayoutEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
   }, [shown]);
+  useTabSwipe(scroller, path);
   // El menú inferior se ve siempre: el documento no hace scroll, solo .scroller, así el menú no depende del viewport de iOS.
   return (
     <div className="shell">
@@ -106,6 +108,41 @@ function SimulatorRoute() {
 function ReminderRoute() {
   const search = useSearch({ strict: false }) as ReturnType<typeof validateReminderSearch>;
   return <ReminderPage search={search} />;
+}
+
+/**
+ * Deslizar en horizontal cambia de pestaña (con la misma transición que el menú).
+ * Listeners pasivos: nunca bloquea el scroll vertical. No actúa desde los bordes (gesto de atrás de iOS)
+ * ni si el toque empieza en algo con scroll horizontal, una gráfica o un campo.
+ */
+function useTabSwipe(ref: RefObject<HTMLDivElement | null>, path: string) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let start: { x: number; y: number; t: number } | null = null;
+    const onStart = (e: TouchEvent) => {
+      start = e.touches.length === 1 && !ownsHorizontalGesture(e.target, el) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp } : null;
+    };
+    const onEnd = (e: TouchEvent) => {
+      const t = e.changedTouches[0];
+      if (!start || !t) return;
+      const to = swipeTarget(path, { x0: start.x, y0: start.y, x1: t.clientX, y1: t.clientY, ms: e.timeStamp - start.t, width: window.innerWidth });
+      start = null;
+      if (to) void navigate({ to });
+    };
+    const cancel = () => {
+      start = null;
+    };
+    el.addEventListener('touchstart', onStart, { passive: true });
+    el.addEventListener('touchend', onEnd, { passive: true });
+    el.addEventListener('touchcancel', cancel, { passive: true });
+    return () => {
+      el.removeEventListener('touchstart', onStart);
+      el.removeEventListener('touchend', onEnd);
+      el.removeEventListener('touchcancel', cancel);
+    };
+  }, [ref, path, navigate]);
 }
 
 /**
