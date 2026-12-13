@@ -64,6 +64,30 @@ export function FitnessPanel() {
 
       <TodayHero view={view} slot={todaySlot ?? null} next={sum?.next ?? null} loading={store.status === 'loading'} />
 
+      {/* Suplementos justo debajo del entreno de hoy: es lo que se marca a diario. */}
+      {sum && (
+        <section className="card stack-sm" aria-labelledby="nutri-title">
+          <div className="row between">
+            <Link to="/entreno/suplementos" className="plain">
+              <p className="eyebrow">Nutrición</p>
+              <h2 id="nutri-title">Suplementos de hoy</h2>
+            </Link>
+            <Ring value={sum.supplements.length ? takenToday.length / sum.supplements.length : 0} label="Suplementos tomados hoy" text={`${takenToday.length}/${sum.supplements.length}`} size={48} accent />
+          </div>
+          <div className="chips">
+            {sum.supplements.map((s) => {
+              const on = s.taken[todayIdx] ?? false;
+              return (
+                <button key={s.id} type="button" className={`chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => toggleIntake(today, s.id)}>
+                  <span aria-hidden="true">{on ? <Check size={16} /> : s.emoji}</span>
+                  {s.name}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       <WellnessCard {...garmin} today={today} />
 
       <nav className="fx-menu" aria-label="Fitness">
@@ -133,28 +157,6 @@ export function FitnessPanel() {
         </section>
       )}
 
-      {sum && (
-        <section className="card stack-sm" aria-labelledby="nutri-title">
-          <div className="row between">
-            <Link to="/entreno/suplementos" className="plain">
-              <p className="eyebrow">Nutrición</p>
-              <h2 id="nutri-title">Suplementos de hoy</h2>
-            </Link>
-            <Ring value={sum.supplements.length ? takenToday.length / sum.supplements.length : 0} label="Suplementos tomados hoy" text={`${takenToday.length}/${sum.supplements.length}`} size={48} accent />
-          </div>
-          <div className="chips">
-            {sum.supplements.map((s) => {
-              const on = s.taken[todayIdx] ?? false;
-              return (
-                <button key={s.id} type="button" className={`chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => toggleIntake(today, s.id)}>
-                  <span aria-hidden="true">{on ? <Check size={16} /> : s.emoji}</span>
-                  {s.name}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
     </section>
   );
 }

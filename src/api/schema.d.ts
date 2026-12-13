@@ -2721,6 +2721,12 @@ export interface paths {
                     content: {
                         "application/json": {
                             sent: number;
+                            results: {
+                                host: string;
+                                ok: boolean;
+                                status: number | null;
+                                reason: string | null;
+                            }[];
                         };
                     };
                 };
@@ -2737,6 +2743,59 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reminders/push/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    endpoint?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            configured: boolean;
+                            publicKey: string | null;
+                            thisDevice: boolean;
+                            devices: {
+                                host: string;
+                                current: boolean;
+                                userAgent: string | null;
+                                createdAt: string;
+                                lastAttemptAt: string | null;
+                                lastSuccessAt: string | null;
+                                lastStatus: number | null;
+                                lastError: string | null;
+                            }[];
+                            reminders: number;
+                            workerLastRunAt: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
