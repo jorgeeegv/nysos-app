@@ -424,3 +424,11 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / 0.4); -webkit-backdrop-filter: 
 @keyframes wl-grow { from { transform: scaleX(0); } }
 @keyframes wl-rise { from { transform: scaleY(0); } }
 @media (max-width: 359px) { .wl-legend { gap: 6px 10px; font-size: 0.72rem; } .wl-sleep { gap: 12px; } }
+.push-diag { font-size: 0.85rem; border-top: 1px solid var(--hairline, var(--border)); padding-top: 10px; }
+.push-diag summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+.push-diag ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.push-diag li { display: grid; grid-template-columns: 18px 1fr; gap: 6px; color: var(--muted); }
+.push-diag li strong { color: var(--text); font-weight: 600; }
+.push-diag li.ok > span:first-child { color: var(--good, var(--text)); }
+.push-diag li.bad > span:first-child, .push-diag li.bad strong { color: var(--bad); }
+.push-diag p { margin: 8px 0 0; }

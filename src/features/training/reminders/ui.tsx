@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Bell, BellOff, BellRing, X } from 'lucide-react';
 import { update, type Supplement } from '../store';
 import { toast } from '../ui';
-import { disablePush, enablePush, pushState, sendTestPush, type PushState } from './push';
+import { disablePush, enablePush, pushDiagnostics, pushState, resetPush, sendTestPush, serverKey, type PushDiagnostics, type PushState, } from './push';
+import { explainPush, testSummary } from './explain';
 
 /** Hora del aviso diario de un suplemento (input nativo: en iPhone abre la rueda de hora). */
 export function ReminderTimeInput({ supplement: s }: { supplement: Supplement }) {
@@ -37,8 +38,13 @@ const COPY: Record<PushState, { title: string; text: string }> = {
 export function PushCard({ copy }: { copy?: Partial<Record<PushState, { title: string; text: string }>> } = {}) {
   const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
+  const [diag, setDiag] = useState<PushDiagnostics | null>(null);
+  const refreshDiag = () => void pushDiagnostics().then(setDiag).catch(() => setDiag(null));
   useEffect(() => {
+    // La clave se pide ya para que «Activar» llegue a subscribe() sin esperar a la red tras el toque.
+    void serverKey();
     void pushState().then(setState);
+    refreshDiag();
   }, []);
   if (!state) return null;
 
@@ -67,7 +73,15 @@ export function PushCard({ copy }: { copy?: Partial<Record<PushState, { title: s
         </div>
       </div>
       {state === 'off' && (
-        <button type="button" className="primary" disabled={busy} onClick={run(async () => setState(await enablePush()))}>
+        <button
+          type="button"
+          className="primary"
+          disabled={busy}
+          onClick={run(async () => {
+            setState(await enablePush());
+            refreshDiag();
+          })}
+        >
           Activar notificaciones
         </button>
       )}
@@ -78,11 +92,24 @@ export function PushCard({ copy }: { copy?: Partial<Record<PushState, { title: s
             className="small grow"
             disabled={busy}
             onClick={run(async () => {
-              const n = await sendTestPush();
-              toast(n ? 'Aviso de prueba enviado' : 'No hay dispositivos registrados');
+              toast(testSummary(await sendTestPush()));
+              refreshDiag();
             })}
           >
             Enviar prueba
+          </button>
+          <button
+            type="button"
+            className="small ghost"
+            disabled={busy}
+            title="Borra la suscripción de este dispositivo y crea una nueva"
+            onClick={run(async () => {
+              setState(await resetPush());
+              refreshDiag();
+              toast('Dispositivo registrado de nuevo');
+            })}
+          >
+            Reactivar
           </button>
           <button
             type="button"
@@ -97,6 +124,60 @@ export function PushCard({ copy }: { copy?: Partial<Record<PushState, { title: s
           </button>
         </div>
       )}
+      {diag && state !== 'unsupported' && state !== 'needs-install' && <Diagnostics key={diag.devices.map((d) => d.lastAttemptAt).join() + diag.workerLastRunAt} diag={diag} state={state} />}
     </div>
+  );
+}
+
+const ago = (iso: string | null, now: number) => {
+  if (!iso) return null;
+  const min = Math.round((now - new Date(iso).getTime()) / 60_000);
+  if (min < 1) return 'hace menos de 1 min';
+  if (min < 60) return `hace ${min} min`;
+  return new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+};
+
+/** Comprobación paso a paso de la cadena del aviso: servidor → registro → Apple → worker. */
+function Diagnostics({ diag, state }: { diag: PushDiagnostics; state: PushState }) {
+  const [now] = useState(() => Date.now());
+  const me = diag.devices.find((d) => d.current);
+  const workerAgo = diag.workerLastRunAt ? (now - new Date(diag.workerLastRunAt).getTime()) / 60_000 : null;
+  const workerOk = workerAgo !== null && workerAgo < 5;
+  const lastOk = me?.lastStatus != null && me.lastStatus >= 200 && me.lastStatus < 300;
+  const rows: { ok: boolean | null; label: string; detail: string }[] = [
+    { ok: diag.configured, label: 'Servidor', detail: diag.configured ? 'Claves de avisos configuradas' : 'Faltan las claves VAPID: make vapid-keys DOPPLER_CONFIG=prd y desplegar' },
+    { ok: state === 'on', label: 'Permiso', detail: state === 'on' ? 'Concedido en este dispositivo' : state === 'denied' ? 'Bloqueado en Ajustes de iOS' : 'Sin activar' },
+    { ok: diag.thisDevice, label: 'Este dispositivo', detail: diag.thisDevice ? 'Registrado en el servidor' : 'No registrado: pulsa «Activar» o «Reactivar»' },
+    {
+      ok: me?.lastAttemptAt ? lastOk : null,
+      label: 'Último envío',
+      detail: me?.lastAttemptAt ? `${ago(me.lastAttemptAt, now)} · ${explainPush(me.lastStatus, me.lastError)}` : 'Todavía no se ha enviado nada a este dispositivo',
+    },
+    {
+      ok: diag.reminders === 0 ? null : workerOk,
+      label: 'Recordatorios',
+      detail: `${diag.reminders ? `${diag.reminders} con hora` : 'Ninguno con hora: ponla en «Tu lista»'} · ${diag.workerLastRunAt ? `revisados ${ago(diag.workerLastRunAt, now)}` : 'el worker no ha pasado nunca'}${!workerOk && diag.workerLastRunAt ? ' (el worker parece parado)' : ''}`,
+    },
+  ];
+  const allOk = rows.every((r) => r.ok !== false);
+  return (
+    <details className="push-diag" open={!allOk}>
+      <summary>Diagnóstico {allOk ? '· todo correcto' : '· hay algo que revisar'}</summary>
+      <ul>
+        {rows.map((r) => (
+          <li key={r.label} className={r.ok === false ? 'bad' : r.ok ? 'ok' : ''}>
+            <span aria-hidden>{r.ok === false ? '✕' : r.ok ? '✓' : '·'}</span>
+            <span>
+              <strong>{r.label}</strong> {r.detail}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {allOk && lastOk && (
+        <p className="muted small">
+          Si Apple lo acepta y no lo ves: Ajustes › Notificaciones › NySo’s (Permitir, Pantalla bloqueada y Banners), y que ningún modo de Concentración lo silencie.
+        </p>
+      )}
+    </details>
   );
 }
