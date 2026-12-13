@@ -2531,6 +2531,155 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/training/sleep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    day: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            day: string;
+                            score: number | null;
+                            qualifier: string | null;
+                            feedback: string | null;
+                            insight: string | null;
+                            durationSeconds: number | null;
+                            needSeconds: number | null;
+                            napSeconds: number | null;
+                            start: string | null;
+                            end: string | null;
+                            windowMinutes: number | null;
+                            optimalWindow: {
+                                start: string;
+                                end: string;
+                            } | null;
+                            recommendedBedtime: {
+                                start: string;
+                                end: string;
+                            } | null;
+                            phases: {
+                                deep: number | null;
+                                light: number | null;
+                                rem: number | null;
+                                awake: number | null;
+                                unmeasurable: number | null;
+                                remCapable: boolean | null;
+                            };
+                            ideal: {
+                                deep: {
+                                    value: number | null;
+                                    qualifier: string | null;
+                                    optimalStart: number | null;
+                                    optimalEnd: number | null;
+                                    idealStartSeconds: number | null;
+                                    idealEndSeconds: number | null;
+                                };
+                                light: {
+                                    value: number | null;
+                                    qualifier: string | null;
+                                    optimalStart: number | null;
+                                    optimalEnd: number | null;
+                                    idealStartSeconds: number | null;
+                                    idealEndSeconds: number | null;
+                                };
+                                rem: {
+                                    value: number | null;
+                                    qualifier: string | null;
+                                    optimalStart: number | null;
+                                    optimalEnd: number | null;
+                                    idealStartSeconds: number | null;
+                                    idealEndSeconds: number | null;
+                                };
+                            };
+                            factors: {
+                                value: number | null;
+                                qualifier: string | null;
+                                optimalStart: number | null;
+                                optimalEnd: number | null;
+                                idealStartSeconds: number | null;
+                                idealEndSeconds: number | null;
+                                /** @enum {string} */
+                                key: "totalDuration" | "stress" | "awakeCount" | "restlessness" | "remPercentage" | "lightPercentage" | "deepPercentage";
+                            }[];
+                            awakeCount: number | null;
+                            heartRate: {
+                                avg: number | null;
+                                resting: number | null;
+                                resting7d: number | null;
+                            };
+                            hrv: {
+                                avg: number | null;
+                                high5m: number | null;
+                                weeklyAvg: number | null;
+                                status: string | null;
+                                baselineLow: number | null;
+                                baselineHigh: number | null;
+                                series: [
+                                    number,
+                                    number
+                                ][];
+                            };
+                            respiration: {
+                                avg: number | null;
+                                min: number | null;
+                                max: number | null;
+                            };
+                            spo2: {
+                                avg: number | null;
+                                min: number | null;
+                                max: number | null;
+                                eventsBelow: number | null;
+                            };
+                            breathingDisruption: string | null;
+                            stress: {
+                                avg: number | null;
+                            };
+                            bodyBattery: {
+                                charged: number | null;
+                                atWake: number | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/training/activities": {
         parameters: {
             query?: never;

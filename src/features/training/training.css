@@ -385,9 +385,9 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / 0.4); -webkit-backdrop-filter: 
   --ph-deep: var(--text); --ph-light: color-mix(in srgb, var(--text) 32%, var(--surface)); --ph-rem: var(--accent); --ph-awake: var(--surface-2);
   --spark-h: 54px;
   display: flex; flex-direction: column; gap: 16px; min-height: 236px; text-decoration: none; color: inherit;
-  transition: transform 0.18s var(--ease);
 }
-.wellness:active { transform: scale(0.985); }
+.wl-link { display: flex; flex-direction: column; gap: 16px; border-radius: 14px; transition: transform 0.18s var(--ease); }
+.wl-link:active { transform: scale(0.985); }
 .wellness .eyebrow { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .wl-big { color: var(--text); font-size: 1.9rem; font-weight: 750; letter-spacing: -0.04em; line-height: 1.05; margin: 4px 0 2px; }
 .wellness .muted.num { font-weight: 550; min-width: 0; }
@@ -432,3 +432,57 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / 0.4); -webkit-backdrop-filter: 
 .push-diag li.ok > span:first-child { color: var(--good, var(--text)); }
 .push-diag li.bad > span:first-child, .push-diag li.bad strong { color: var(--bad); }
 .push-diag p { margin: 8px 0 0; }
+
+/* Desglose del sueño (/fitness/sueno). */
+.sleep { --ph-deep: var(--text); --ph-light: color-mix(in srgb, var(--text) 32%, var(--surface)); --ph-rem: var(--accent); --ph-awake: var(--surface-2); }
+.sl-days { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sl-day-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; background: var(--surface); border: 1px solid var(--hairline); color: var(--text); }
+.sl-day-btn.off { opacity: 0.35; }
+.sl-day-label { font-weight: 650; text-transform: capitalize; }
+.sl-hero { display: flex; align-items: center; gap: 18px; min-height: 164px; }
+.sl-hero .ring > span { font-size: 2.4rem; font-weight: 750; letter-spacing: -0.05em; color: var(--on-ink); font-variant-numeric: tabular-nums; }
+.sl-hero .ring .track { stroke: rgb(255 255 255 / 0.1); }
+.sl-hero .ring.accent .fill { stroke: var(--accent); transition: stroke-dashoffset 1s var(--ease); }
+.sl-hero-body { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.sl-dur { font-size: 2rem; font-weight: 750; letter-spacing: -0.04em; line-height: 1.05; color: var(--on-ink); }
+.sl-sub { margin: 0; font-size: 0.82rem; color: var(--on-ink-muted); display: inline-flex; align-items: center; gap: 5px; }
+.q-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: var(--surface-2); color: var(--text); white-space: nowrap; }
+.q-chip.top { background: var(--accent); color: var(--on-accent); }
+.q-chip.good { background: color-mix(in srgb, var(--good) 16%, var(--surface)); color: var(--good); }
+.q-chip.fair { background: color-mix(in srgb, var(--warn) 16%, var(--surface)); color: var(--warn); }
+.q-chip.poor { background: color-mix(in srgb, var(--bad) 14%, var(--surface)); color: var(--bad); }
+.card.ink .q-chip:not(.top) { background: rgb(255 255 255 / 0.1); color: var(--on-ink); }
+.sl-stack { height: 14px; }
+.sl-phases { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.sl-phases li { display: flex; flex-direction: column; gap: 6px; }
+.sl-ph-name { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.sl-ph-name i { width: 10px; height: 10px; border-radius: 3px; }
+.sl-track { position: relative; height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.sl-ideal { position: absolute; top: 0; bottom: 0; z-index: 1; border-radius: 999px; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 45%, transparent); }
+.sl-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; transform-origin: left; animation: wl-grow 0.7s var(--ease) both; }
+.sl-fill.ph-awake { box-shadow: inset 0 0 0 1px var(--muted); }
+.sl-factors { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.sl-factors li { display: flex; align-items: center; gap: 10px; padding: 10px 0; min-width: 0; }
+.sl-factors li + li { border-top: 1px solid var(--hairline); }
+.sl-factors strong { display: block; font-size: 0.95rem; }
+.sl-factors small { display: block; color: var(--muted); font-size: 0.78rem; }
+.sleep .num { color: var(--text); min-width: 0; }
+.sleep .num .muted { color: var(--muted); }
+.sleep .sl-hero .num { color: var(--on-ink); }
+.sleep .sl-hero .sl-sub.num { color: var(--on-ink-muted); }
+.sl-fval { font-weight: 700; font-size: 1.05rem; min-width: 2ch; text-align: right; }
+.sl-section-title { margin: 6px 2px 0; }
+.sl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 720px) { .sl-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.sl-metric { display: flex; flex-direction: column; gap: 4px; padding: 14px; min-width: 0; min-height: 112px; }
+.sl-metric.empty { opacity: 0.55; }
+.sl-m-head { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.sl-m-head svg { color: var(--chart); }
+.sl-metric b { font-size: 1.55rem; letter-spacing: -0.03em; font-weight: 750; color: var(--text); }
+.sl-metric b small { font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-left: 3px; letter-spacing: 0; }
+.sl-metric > small { font-size: 0.74rem; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.sl-spark { width: 100%; height: 32px; overflow: visible; }
+.sl-spark path { stroke: var(--chart); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.sl-spark .band { fill: color-mix(in srgb, var(--chart-ref) 22%, transparent); }
+.sl-tip { display: flex; gap: 12px; align-items: flex-start; }
+.sl-tip p { margin: 0; }
