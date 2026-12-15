@@ -9,6 +9,7 @@ import { setTheme } from './lib/theme';
 import { useAvatar } from './lib/avatar';
 import { TAB_ROOTS, transitionTypes } from './lib/transition';
 import { ownsHorizontalGesture, swipeTarget } from './lib/swipe';
+import { readLastScreen, restoreHref, screenHref, writeLastScreen } from './lib/lastScreen';
 import { LoginPage } from './features/auth/LoginPage';
 import { GoalsPage } from './features/goals/GoalsPage';
 import { FinancePanel } from './features/finance/FinancePanel';
@@ -78,6 +79,7 @@ function Shell() {
     scroller.current?.scrollTo({ top: 0 });
   }, [shown]);
   useTabSwipe(scroller, path);
+  useLastScreen(scroller);
   // El menú inferior se ve siempre: el documento no hace scroll, solo .scroller, así el menú no depende del viewport de iOS.
   return (
     <div className="shell">
@@ -154,6 +156,55 @@ function useTabSwipe(ref: RefObject<HTMLDivElement | null>, path: string) {
 }
 
 /**
+ * Recuerda la pantalla visible (ruta, búsqueda y scroll) para reabrir la app donde se dejó.
+ * La ruta se guarda en cada navegación; el scroll, al pasar a segundo plano (iOS puede matar la PWA después sin avisar).
+ * Al arrancar en la pantalla guardada se recupera su scroll, reintentando mientras llegan los datos.
+ */
+function useLastScreen(ref: RefObject<HTMLDivElement | null>) {
+  const href = useRouterState({ select: (s) => (s.resolvedLocation ? screenHref(s.resolvedLocation.pathname, s.resolvedLocation.searchStr) : null) });
+  const pendingScroll = useRef(readLastScreen());
+
+  useEffect(() => {
+    if (!href) return;
+    const saved = pendingScroll.current;
+    pendingScroll.current = null;
+    const el = ref.current;
+    if (!saved || saved.href !== href || !saved.scroll || !el) {
+      writeLastScreen({ href, scroll: 0 });
+      return;
+    }
+    // El contenido carga después (React Query): se reintenta hasta 2,5 s o hasta que el usuario toque.
+    let raf = 0;
+    const until = performance.now() + 2500;
+    const stop = () => cancelAnimationFrame(raf);
+    const step = () => {
+      el.scrollTop = saved.scroll;
+      if (Math.abs(el.scrollTop - saved.scroll) > 1 && performance.now() < until) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    el.addEventListener('touchstart', stop, { once: true, passive: true });
+    el.addEventListener('wheel', stop, { once: true, passive: true });
+    return () => {
+      stop();
+      el.removeEventListener('touchstart', stop);
+      el.removeEventListener('wheel', stop);
+    };
+  }, [href, ref]);
+
+  useEffect(() => {
+    if (!href) return;
+    const save = () => writeLastScreen({ href, scroll: ref.current?.scrollTop ?? 0 });
+    const onVisibility = () => document.visibilityState === 'hidden' && save();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', save);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', save);
+    };
+  }, [href, ref]);
+}
+
+/**
  * iOS 26 deja visualViewport.offsetTop > 0 al cerrar el teclado y desplaza todo lo position: fixed
  * (https://developer.apple.com/forums/thread/800125). Como el documento nunca hace scroll aquí, devolverlo a 0 es seguro.
  */
@@ -181,9 +232,14 @@ const rootRoute = createRootRoute({ component: Shell });
 const go = (to: string) => () => {
   throw redirect({ to, replace: true });
 };
+/** '/' es el start_url de la PWA: al abrirla se vuelve a la última pantalla de este dispositivo. */
+const resume = () => {
+  const url = new URL(restoreHref(readLastScreen()), window.location.origin);
+  throw redirect({ to: url.pathname, search: Object.fromEntries(url.searchParams), replace: true });
+};
 const trainingRoute = createRoute({ getParentRoute: () => rootRoute, path: '/entreno', component: TrainingLayout });
 const routeTree = rootRoute.addChildren([
-  createRoute({ getParentRoute: () => rootRoute, path: '/', beforeLoad: go('/objetivos') }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/', beforeLoad: resume }),
   createRoute({ getParentRoute: () => rootRoute, path: '/objetivos', component: GoalsPage }),
   createRoute({
     getParentRoute: () => rootRoute,
