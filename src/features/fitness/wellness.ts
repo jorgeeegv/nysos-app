@@ -44,3 +44,22 @@ export function ago(iso: string, now = Date.now()): string {
   const h = Math.round(m / 60);
   return h < 48 ? `hace ${h} h` : `hace ${Math.round(h / 24)} d`;
 }
+
+/** Tramos de estrés de Garmin: 0-25 reposo, 26-50 bajo, 51-75 medio, 76-100 alto. */
+export function stressLabel(avg: number | null): string | null {
+  if (avg == null) return null;
+  return avg <= 25 ? 'En reposo' : avg <= 50 ? 'Bajo' : avg <= 75 ? 'Medio' : 'Alto';
+}
+
+export type StressSlice = { key: 'rest' | 'low' | 'medium' | 'high'; label: string; pct: number };
+
+/** Reparto del día por tramos de estrés; vacío si Garmin no lo manda. */
+export function stressMix(d: Pick<DailyRow, 'stressRestPct' | 'stressLowPct' | 'stressMediumPct' | 'stressHighPct'>): StressSlice[] {
+  const s: StressSlice[] = [
+    { key: 'rest', label: 'Reposo', pct: d.stressRestPct ?? 0 },
+    { key: 'low', label: 'Bajo', pct: d.stressLowPct ?? 0 },
+    { key: 'medium', label: 'Medio', pct: d.stressMediumPct ?? 0 },
+    { key: 'high', label: 'Alto', pct: d.stressHighPct ?? 0 },
+  ];
+  return s.some((x) => x.pct > 0) ? s : [];
+}
