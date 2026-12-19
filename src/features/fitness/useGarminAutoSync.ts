@@ -19,7 +19,7 @@ export function useGarminAutoSync() {
     const request = async () => {
       clearTimeout(timer);
       if (cancelled || document.visibilityState !== 'visible') return;
-      const { data, response } = await api.POST('/integrations/garmin/sync', {});
+      const { data, response } = await api.POST('/integrations/garmin/sync', { body: {} });
       if (cancelled || !data) return;
       if (response.status === 202) void qc.invalidateQueries({ queryKey: ['garmin-status'] });
       if (data.nextSyncAt) {

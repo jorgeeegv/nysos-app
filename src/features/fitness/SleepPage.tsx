@@ -7,14 +7,23 @@ import { Ring } from '../../ui/Meter';
 import { SubHeader } from '../../ui/Tile';
 import { fmtDate, localIso } from '../training/dates';
 import { useGarminAutoSync } from './useGarminAutoSync';
+import { SyncButton } from './SyncButton';
 import { FACTOR_LABEL, FACTOR_ORDER, breathLabel, fmtDur, hrvLabel, isoDay, phaseRows, qualifierLabel, qualifierTone, type SleepDetail } from './sleep';
 
 export function SleepPage({ day }: { day?: string }) {
   useGarminAutoSync();
   const today = localIso();
   const current = day && day <= today ? day : today;
+  const status = useQuery({
+    queryKey: ['garmin-status'],
+    queryFn: async () => (await api.GET('/integrations/garmin')).data,
+    staleTime: 60_000,
+    refetchInterval: (s) => (s.state.data?.syncing ? 3000 : false),
+  });
+  const lastSyncAt = status.data?.lastSyncAt ?? null;
   const q = useQuery({
-    queryKey: ['training-sleep', current],
+    // Con lastSyncAt en la clave, al terminar una sync se vuelve a pedir la noche.
+    queryKey: ['training-sleep', current, lastSyncAt],
     queryFn: async () => {
       const { data, response } = await api.GET('/training/sleep', { params: { query: { day: current } } });
       if (response.status === 404) return null;
@@ -26,7 +35,9 @@ export function SleepPage({ day }: { day?: string }) {
 
   return (
     <section className="stack sleep">
-      <SubHeader back={{ to: '/fitness' }} backLabel="Fitness" eyebrow={current === today ? 'Anoche' : fmtDate(current, { weekday: 'long', day: 'numeric', month: 'long' })} title="Sueño" />
+      <SubHeader back={{ to: '/fitness' }} backLabel="Fitness" eyebrow={current === today ? 'Anoche' : fmtDate(current, { weekday: 'long', day: 'numeric', month: 'long' })} title="Sueño">
+        <SyncButton compact syncing={status.data?.syncing ?? false} lastSyncAt={lastSyncAt} />
+      </SubHeader>
 
       <nav className="sl-days" aria-label="Cambiar de noche">
         <Link className="sl-day-btn" to="/fitness/sueno" search={{ dia: isoDay(current, -1) }} aria-label="Noche anterior">
