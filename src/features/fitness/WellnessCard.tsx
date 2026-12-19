@@ -3,7 +3,7 @@ import { BatteryCharging, ChevronRight, Footprints, Moon, Zap } from 'lucide-rea
 import { SyncButton } from './SyncButton';
 import { Ring } from '../../ui/Meter';
 import { WEEKDAYS_SHORT, addDaysIso, fmtDate } from '../training/dates';
-import { DEFAULT_STEP_GOAL, fmtSleep, latestSleep, sleepPhases, sleepQuality, stressLabel, stressMix, type DailyRow } from './wellness';
+import { DEFAULT_STEP_GOAL, dayLabel, fmtSleep, hasDayData, latestDay, latestSleep, sleepPhases, sleepQuality, stressLabel, stressMix, type DailyRow } from './wellness';
 
 type Props = {
   loading: boolean;
@@ -32,13 +32,18 @@ export function WellnessCard({ loading, connected, syncing, lastSyncAt, rows, to
     );
 
   const night = latestSleep(rows);
-  const todayRow = rows.find((r) => r.day === today) ?? null;
+  // Hasta que el reloj sincroniza con Garmin Connect, la ficha de hoy llega vacía: se enseña el último día con datos.
+  const hasToday = hasDayData(rows.find((r) => r.day === today));
+  const todayRow = latestDay(rows, today);
+  const when = todayRow ? dayLabel(todayRow.day, today, fmtDate) : 'hoy';
+  const scoreRow = rows.find((r) => r.day === today && r.sleepScore != null) ?? night;
+  const scoreWhen = scoreRow ? dayLabel(scoreRow.day, today, fmtDate) : 'hoy';
   const phases = night ? sleepPhases(night) : [];
   const score = night?.sleepScore ?? null;
   const quality = night ? sleepQuality(score, night.sleepQualifier) : null;
   const steps = todayRow?.steps ?? null;
   const goal = todayRow?.stepGoal ?? DEFAULT_STEP_GOAL;
-  const todayScore = todayRow?.sleepScore ?? null;
+  const todayScore = scoreRow?.sleepScore ?? null;
   const stress = todayRow?.stressAvg ?? null;
   const mix = todayRow ? stressMix(todayRow) : [];
   // Valor más reciente; si Garmin no lo manda, el máximo del día.
@@ -61,7 +66,7 @@ export function WellnessCard({ loading, connected, syncing, lastSyncAt, rows, to
           />
           <div className="wl-sleep-body">
             <p className="eyebrow">
-              <Moon size={12} aria-hidden="true" /> {night && night.day !== today ? `Sueño · ${fmtDate(night.day)}` : 'Sueño · anoche'}
+              <Moon size={12} aria-hidden="true" /> {night && night.day !== today ? `Sueño · ${dayLabel(night.day, today, fmtDate)}` : 'Sueño · anoche'}
             </p>
             <div className="wl-big num">{night?.sleepSeconds ? fmtSleep(night.sleepSeconds) : '—'}</div>
             <p className="muted small num">{[quality, night?.sleepStart && night.sleepEnd ? `${night.sleepStart} – ${night.sleepEnd}` : null].filter(Boolean).join(' · ') || 'Sin datos de anoche'}</p>
@@ -89,17 +94,17 @@ export function WellnessCard({ loading, connected, syncing, lastSyncAt, rows, to
         )}
       </Link>
 
-      <Link to="/fitness/sueno" search={{ dia: today }} className="wl-link plain" aria-label="Ver la puntuación de sueño de hoy">
+      <Link to="/fitness/sueno" search={{ dia: scoreRow?.day ?? today }} className="wl-link plain" aria-label={`Ver la puntuación de sueño de ${scoreWhen}`}>
         <div className="wl-today">
           <div className="wl-today-head">
             <p className="eyebrow">
-              <Moon size={12} aria-hidden="true" /> Puntuación · hoy
+              <Moon size={12} aria-hidden="true" /> Puntuación · {scoreWhen}
             </p>
             <div className="wl-big num">
               {todayScore ?? '—'}
               {todayScore != null && <small>/100</small>}
             </div>
-            <p className="muted small">{todayScore != null ? (sleepQuality(todayScore, todayRow?.sleepQualifier ?? null) ?? '') : 'Aún sin puntuar: sincroniza'}</p>
+            <p className="muted small">{todayScore != null ? (sleepQuality(todayScore, scoreRow?.sleepQualifier ?? null) ?? '') : 'Aún sin puntuar: sincroniza'}</p>
           </div>
           <div className="wl-spark" role="img" aria-label={`Puntuación de sueño de los últimos 7 días: ${week.map((d) => d.score ?? 'sin dato').join(', ')}`}>
             <div className="wl-bars">
@@ -122,7 +127,7 @@ export function WellnessCard({ loading, connected, syncing, lastSyncAt, rows, to
         <div className="wl-duo">
           <div className="wl-mini">
             <p className="eyebrow">
-              <Zap size={12} aria-hidden="true" /> Estrés · hoy
+              <Zap size={12} aria-hidden="true" /> Estrés · {when}
             </p>
             <div className="wl-big num">
               {stress ?? '—'}
@@ -141,7 +146,7 @@ export function WellnessCard({ loading, connected, syncing, lastSyncAt, rows, to
           </div>
           <div className="wl-mini">
             <p className="eyebrow">
-              <BatteryCharging size={12} aria-hidden="true" /> Body Battery
+              <BatteryCharging size={12} aria-hidden="true" /> Body Battery{when !== 'hoy' ? ` · ${when}` : ''}
             </p>
             <div className="wl-big num">
               {battery ?? '—'}
@@ -151,7 +156,7 @@ export function WellnessCard({ loading, connected, syncing, lastSyncAt, rows, to
               {[todayRow?.bodyBatteryCharged != null && `+${todayRow.bodyBatteryCharged}`, todayRow?.bodyBatteryDrained != null && `−${todayRow.bodyBatteryDrained}`].filter(Boolean).join(' · ') || 'Sin datos'}
             </p>
             {battery != null && (
-              <div className="wl-bb" role="img" aria-label={`Body Battery ${battery} de 100${todayRow?.bodyBatteryLow != null && todayRow.bodyBatteryHigh != null ? `, entre ${todayRow.bodyBatteryLow} y ${todayRow.bodyBatteryHigh} hoy` : ''}`}>
+              <div className="wl-bb" role="img" aria-label={`Body Battery ${battery} de 100${todayRow?.bodyBatteryLow != null && todayRow.bodyBatteryHigh != null ? `, entre ${todayRow.bodyBatteryLow} y ${todayRow.bodyBatteryHigh} ${when}` : ''}`}>
                 {todayRow?.bodyBatteryLow != null && todayRow.bodyBatteryHigh != null && (
                   <em style={{ left: `${todayRow.bodyBatteryLow}%`, width: `${Math.max(2, todayRow.bodyBatteryHigh - todayRow.bodyBatteryLow)}%` }} />
                 )}
@@ -166,7 +171,7 @@ export function WellnessCard({ loading, connected, syncing, lastSyncAt, rows, to
         <div className="wl-steps">
           <div className="wl-steps-head">
             <p className="eyebrow">
-              <Footprints size={12} aria-hidden="true" /> Pasos · hoy
+              <Footprints size={12} aria-hidden="true" /> Pasos · {when}
             </p>
             <div className="wl-big num">{steps != null ? steps.toLocaleString('es-ES') : '—'}</div>
             <p className="muted small num">
@@ -197,6 +202,9 @@ export function WellnessCard({ loading, connected, syncing, lastSyncAt, rows, to
         </div>
       </Link>
 
+      {!hasToday && !syncing && lastSyncAt && (
+        <p className="muted small wl-note">Garmin aún no tiene datos de hoy. Sincroniza el reloj en Garmin Connect y vuelve a pulsar Sincronizar.</p>
+      )}
       <SyncButton syncing={syncing} lastSyncAt={lastSyncAt} />
     </section>
   );
