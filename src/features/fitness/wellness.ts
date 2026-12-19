@@ -63,3 +63,24 @@ export function stressMix(d: Pick<DailyRow, 'stressRestPct' | 'stressLowPct' | '
   ];
   return s.some((x) => x.pct > 0) ? s : [];
 }
+
+/** ¿Garmin ya mandó datos de actividad de ese día? Hasta que el reloj sincroniza, la ficha de hoy llega vacía. */
+export const hasDayData = (r: DailyRow | null | undefined): r is DailyRow =>
+  Boolean(r) && (r!.steps != null || r!.stressAvg != null || r!.bodyBatteryCurrent != null || r!.bodyBatteryHigh != null);
+
+/** Hoy si tiene datos; si no, el día más reciente que los tenga (para no dejar la tarjeta en blanco). */
+export function latestDay(rows: DailyRow[], today: string): DailyRow | null {
+  const t = rows.find((r) => r.day === today);
+  if (hasDayData(t)) return t;
+  for (let i = rows.length - 1; i >= 0; i--) if (rows[i]!.day <= today && hasDayData(rows[i])) return rows[i]!;
+  return null;
+}
+
+/** "hoy", "ayer" o "18 dic". */
+export function dayLabel(day: string, today: string, fmt: (iso: string) => string): string {
+  if (day === today) return 'hoy';
+  const y = new Date(`${today}T12:00`);
+  y.setDate(y.getDate() - 1);
+  const yesterday = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+  return day === yesterday ? 'ayer' : fmt(day);
+}

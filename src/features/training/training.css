@@ -493,6 +493,7 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / 0.4); -webkit-backdrop-filter: 
 .wl-today-head .muted { white-space: nowrap; }
 .wl-big small { font-size: 0.9rem; font-weight: 600; color: var(--muted); margin-left: 2px; letter-spacing: 0; }
 .wl-today .wl-days small { font-variant-numeric: tabular-nums; }
+.wl-note { margin: 0; font-size: 0.78rem; line-height: 1.35; }
 .sync-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: -2px; }
 .sync-row .muted { font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sync-btn {
