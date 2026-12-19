@@ -182,8 +182,9 @@ const go = (to: string) => () => {
   throw redirect({ to, replace: true });
 };
 const trainingRoute = createRoute({ getParentRoute: () => rootRoute, path: '/entreno', component: TrainingLayout });
+// '/' es el start_url de la PWA: la app abre siempre en Fitness (decisión de Jorge). Los avisos push abren su propia URL.
 const routeTree = rootRoute.addChildren([
-  createRoute({ getParentRoute: () => rootRoute, path: '/', beforeLoad: go('/objetivos') }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/', beforeLoad: go('/fitness') }),
   createRoute({ getParentRoute: () => rootRoute, path: '/objetivos', component: GoalsPage }),
   createRoute({
     getParentRoute: () => rootRoute,
