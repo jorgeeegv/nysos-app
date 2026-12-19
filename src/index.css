@@ -123,6 +123,13 @@
 
 * { box-sizing: border-box; }
 html { background: var(--bg); overflow-x: clip; }
+/* App instalada en iOS 26+: el viewport arranca más corto que la pantalla (le falta el alto de la barra de estado,
+   47 px en iPhone 13) y deja una franja vacía abajo; .shell y el menú se quedan por encima de ella. Con el documento
+   al menos tan alto como la pantalla, WebKit amplía el viewport hasta el borde inferior. El min() evita scroll
+   cuando la barra de estado es opaca (inset 0). WebKit 301108 / 313800. */
+@media (display-mode: standalone) {
+  html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top))); }
+}
 body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.4; }
 h1 { font-size: 2rem; line-height: 1.1; letter-spacing: -0.025em; font-weight: 700; margin: 0; }
 h2 { font-size: 1.05rem; letter-spacing: -0.01em; font-weight: 650; margin: 0; }
