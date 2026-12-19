@@ -486,3 +486,37 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / 0.4); -webkit-backdrop-filter: 
 .sl-spark .band { fill: color-mix(in srgb, var(--chart-ref) 22%, transparent); }
 .sl-tip { display: flex; gap: 12px; align-items: flex-start; }
 .sl-tip p { margin: 0; }
+
+/* Puntuación de sueño de hoy y botón de sincronizar (tarjeta de Fitness). */
+.wl-today { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-top: 14px; border-top: 1px solid var(--hairline); }
+.wl-today-head { min-width: 0; }
+.wl-today-head .muted { white-space: nowrap; }
+.wl-big small { font-size: 0.9rem; font-weight: 600; color: var(--muted); margin-left: 2px; letter-spacing: 0; }
+.wl-today .wl-days small { font-variant-numeric: tabular-nums; }
+.sync-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: -2px; }
+.sync-row .muted { font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sync-btn {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px;
+  background: var(--ink); color: var(--on-ink); border: 0; font: inherit; font-size: 0.85rem; font-weight: 650; cursor: pointer;
+  transition: transform 0.15s var(--ease), opacity 0.15s;
+}
+.sync-btn svg { color: var(--accent); }
+.sync-btn:active { transform: scale(0.95); }
+.sync-btn:disabled { opacity: 0.7; cursor: default; }
+.sync-row.compact .sync-btn { width: 44px; height: 44px; padding: 0; justify-content: center; background: var(--surface); border: 1px solid var(--hairline); color: var(--text); }
+.sync-row.compact .sync-btn svg { color: var(--text); }
+/* En oscuro la tinta casi no se distingue de la tarjeta: el botón pasa a amarillo (relleno con texto en tinta). */
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .sync-row:not(.compact) .sync-btn { background: var(--accent); color: var(--on-accent); } :root:not([data-theme='light']) .sync-row:not(.compact) .sync-btn svg { color: var(--on-accent); } }
+:root[data-theme='dark'] .sync-row:not(.compact) .sync-btn { background: var(--accent); color: var(--on-accent); }
+:root[data-theme='dark'] .sync-row:not(.compact) .sync-btn svg { color: var(--on-accent); }
+
+/* Estrés y Body Battery de hoy (dos mini paneles). */
+.wl-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding-top: 14px; border-top: 1px solid var(--hairline); }
+.wl-mini { min-width: 0; display: flex; flex-direction: column; }
+.wl-mini .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-stress { height: 8px; margin-top: 10px; }
+.st-rest { background: var(--accent); } .st-low { background: color-mix(in srgb, var(--text) 25%, var(--surface)); }
+.st-medium { background: color-mix(in srgb, var(--text) 55%, var(--surface)); } .st-high { background: var(--text); }
+.wl-bb { position: relative; height: 8px; margin-top: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.wl-bb > em { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 18%, transparent); }
+.wl-bb > span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--accent); transform-origin: left; animation: wl-grow 0.7s var(--ease) both; }

@@ -2422,7 +2422,13 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": {
+                        force?: boolean;
+                    } | null;
+                };
+            };
             responses: {
                 /** @description Default Response */
                 200: {
@@ -2518,6 +2524,15 @@ export interface paths {
                             sleepEnd: string | null;
                             sleepQualifier: string | null;
                             stepGoal: number | null;
+                            stressMax: number | null;
+                            stressRestPct: number | null;
+                            stressLowPct: number | null;
+                            stressMediumPct: number | null;
+                            stressHighPct: number | null;
+                            bodyBatteryCurrent: number | null;
+                            bodyBatteryCharged: number | null;
+                            bodyBatteryDrained: number | null;
+                            bodyBatteryAtWake: number | null;
                         }[];
                     };
                 };
