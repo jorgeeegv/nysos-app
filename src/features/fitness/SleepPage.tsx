@@ -9,6 +9,7 @@ import { fmtDate, localIso } from '../training/dates';
 import { useGarminAutoSync } from './useGarminAutoSync';
 import { SyncButton } from './SyncButton';
 import { FACTOR_LABEL, FACTOR_ORDER, breathLabel, fmtDur, hrvLabel, isoDay, phaseRows, qualifierLabel, qualifierTone, type SleepDetail } from './sleep';
+import { keepUntilSynced } from './garminQuery';
 
 export function SleepPage({ day }: { day?: string }) {
   useGarminAutoSync();
@@ -24,6 +25,7 @@ export function SleepPage({ day }: { day?: string }) {
   const q = useQuery({
     // Con lastSyncAt en la clave, al terminar una sync se vuelve a pedir la noche.
     queryKey: ['training-sleep', current, lastSyncAt],
+    placeholderData: (prev, prevQuery) => keepUntilSynced(prev, prevQuery, ['training-sleep', current, lastSyncAt]),
     queryFn: async () => {
       const { data, response } = await api.GET('/training/sleep', { params: { query: { day: current } } });
       if (response.status === 404) return null;

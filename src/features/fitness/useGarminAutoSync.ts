@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
+import { markSyncStarted } from './garminQuery';
 
 const MAX_TIMER_MS = 2 ** 31 - 1;
 
@@ -21,7 +22,7 @@ export function useGarminAutoSync() {
       if (cancelled || document.visibilityState !== 'visible') return;
       const { data, response } = await api.POST('/integrations/garmin/sync', { body: {} });
       if (cancelled || !data) return;
-      if (response.status === 202) void qc.invalidateQueries({ queryKey: ['garmin-status'] });
+      if (response.status === 202) markSyncStarted(qc);
       if (data.nextSyncAt) {
         const wait = new Date(data.nextSyncAt).getTime() - Date.now() + 1000;
         if (wait > 0) timer = setTimeout(() => void request(), Math.min(wait, MAX_TIMER_MS));

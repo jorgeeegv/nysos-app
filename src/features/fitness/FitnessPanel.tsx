@@ -11,6 +11,7 @@ import { WEEKDAYS, WEEKDAYS_SHORT, addDaysIso, fmtDate, localIso } from '../trai
 import { weekTag } from '../training/excel/notation';
 import { useGarminAutoSync } from './useGarminAutoSync';
 import { WellnessCard } from './WellnessCard';
+import { keepUntilSynced } from './garminQuery';
 
 function useGarminToday(today: string) {
   const status = useQuery({
@@ -22,6 +23,7 @@ function useGarminToday(today: string) {
   const range = { from: addDaysIso(today, -6), to: today };
   const daily = useQuery({
     queryKey: ['training-daily', range, status.data?.lastSyncAt],
+    placeholderData: (prev, prevQuery) => keepUntilSynced(prev, prevQuery, ['training-daily', range, status.data?.lastSyncAt]),
     enabled: Boolean(status.data?.lastSyncAt),
     queryFn: async () => (await api.GET('/training/daily', { params: { query: range } })).data ?? [],
   });

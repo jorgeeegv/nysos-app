@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { toast } from '../training/ui';
+import { markSyncStarted } from './garminQuery';
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 
@@ -14,8 +15,7 @@ export function useGarminSyncNow() {
       return data;
     },
     onSuccess: (r) => {
-      void qc.invalidateQueries({ queryKey: ['garmin-status'] });
-      if (r.started || r.reason === 'running') return;
+      if (r.started || r.reason === 'running') return markSyncStarted(qc);
       if (r.reason === 'rate_limited') toast(r.nextSyncAt ? `Garmin pide esperar hasta las ${clock(r.nextSyncAt)}` : 'Garmin pide esperar un poco');
       else toast(r.nextSyncAt ? `Acabas de sincronizar. Prueba a las ${clock(r.nextSyncAt)}` : 'Ya está al día');
     },

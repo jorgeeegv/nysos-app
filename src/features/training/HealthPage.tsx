@@ -4,6 +4,7 @@ import { useGarminAutoSync } from '../fitness/useGarminAutoSync';
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../../api/client';
 import { today } from '../../lib/money';
+import { keepUntilSynced } from '../fitness/garminQuery';
 
 const RANGE_DAYS = 30;
 const daysAgo = (n: number) => {
@@ -32,11 +33,13 @@ export function HealthPage() {
 
   const daily = useQuery({
     queryKey: ['training-daily', range, status.data?.lastSyncAt],
+    placeholderData: (prev, prevQuery) => keepUntilSynced(prev, prevQuery, ['training-daily', range, status.data?.lastSyncAt]),
     enabled: synced,
     queryFn: async () => (await api.GET('/training/daily', { params: { query: range } })).data ?? [],
   });
   const activities = useQuery({
     queryKey: ['training-activities', range, status.data?.lastSyncAt],
+    placeholderData: (prev, prevQuery) => keepUntilSynced(prev, prevQuery, ['training-activities', range, status.data?.lastSyncAt]),
     enabled: synced,
     queryFn: async () => (await api.GET('/training/activities', { params: { query: range } })).data ?? [],
   });
