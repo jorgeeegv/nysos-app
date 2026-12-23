@@ -3,6 +3,7 @@ import { Hourglass, Mail, ShieldX } from 'lucide-react';
 import { useAuth } from './AuthContext';
 import { GOOGLE_START, clearAccessStatus, googleMessage, returnCode, storedAccessStatus, useGoogleEnabled, type AccessStatus } from './google';
 import { GoogleLogo } from './GoogleLogo';
+import { InstallCard } from './InstallCard';
 import './auth.css';
 
 /** Error de vuelta de Google que no es un estado de la cuenta (pending/rejected van a la espera de activación). */
@@ -58,6 +59,8 @@ function SignIn() {
     <main className="auth" aria-labelledby="auth-title">
       <div className="auth-glow" aria-hidden="true" />
       <Brand />
+      {/* Al elegir email se retira: deja sitio al formulario y al teclado. */}
+      {!withEmail && <InstallCard />}
 
       <section className="auth-panel">
         {google.data && (

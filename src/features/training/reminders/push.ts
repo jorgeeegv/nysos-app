@@ -1,4 +1,5 @@
 import { api } from '../../../api/client';
+import { isIos, isStandalone } from '../../../lib/install';
 
 /**
  * Web Push en la PWA. En iPhone solo funciona con la app añadida a la pantalla de inicio (iOS 16.4+), el permiso
@@ -7,9 +8,6 @@ import { api } from '../../../api/client';
  */
 
 export type PushState = 'unsupported' | 'needs-install' | 'denied' | 'off' | 'on';
-
-const isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
 export function pushSupported(): boolean {
   return typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
