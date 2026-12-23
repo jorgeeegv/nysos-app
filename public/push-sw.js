@@ -1,4 +1,4 @@
-/* Web Push para NySo's: se carga dentro del service worker de Workbox (workbox.importScripts en vite.config.ts).
+/* Web Push para Cultus: se carga dentro del service worker de Workbox (workbox.importScripts en vite.config.ts).
  *
  * El servidor manda Declarative Web Push ({ web_push: 8030, notification: { title, body, navigate, … } }).
  * - Safari 18.4+ (iOS/iPadOS/macOS) lo muestra sin ejecutar este código y abre `navigate` al pulsarlo.
@@ -10,7 +10,7 @@ self.addEventListener('push', (event) => {
   try {
     msg = event.data ? event.data.json() : {};
   } catch {
-    msg = { notification: { title: "NySo's", body: event.data ? event.data.text() : '' } };
+    msg = { notification: { title: 'Cultus', body: event.data ? event.data.text() : '' } };
   }
   const n = msg.notification || msg;
   if (!n || !n.title) return;

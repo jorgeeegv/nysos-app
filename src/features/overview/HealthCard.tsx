@@ -23,7 +23,7 @@ export function HealthCard({ today, watch, apple, icon }: Props) {
         <h2 id="health-title">Conecta tu salud</h2>
         <p className="muted small">Sueño, pasos, pulso y peso aparecerán aquí cada día.</p>
         <ConnectRow to="/fitness/salud" icon={<Watch size={18} />} label="Reloj" text="Garmin o Xiaomi." />
-        <ConnectRow to="/cuenta/salud" icon={<Smartphone size={18} />} label="Salud del iPhone" text="Con un Atajo que envía los datos a NySo’s." />
+        <ConnectRow to="/cuenta/salud" icon={<Smartphone size={18} />} label="Salud del iPhone" text="Con un Atajo que envía los datos a Cultus." />
       </section>
     );
 

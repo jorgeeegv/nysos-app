@@ -92,7 +92,7 @@ export function ShortcutGuide({ url, token, copy }: { url: string; token: string
               ) : (
                 <>
                   <Field copy={copy} k="text" v={<><strong>Entrada del atajo → Cuerpo</strong> (el texto de la notificación)</>} />
-                  <Field copy={copy} k="account" v={<>escribe a mano el nombre de la cuenta en NySo’s, p. ej. <code>Principal</code></>} />
+                  <Field copy={copy} k="account" v={<>escribe a mano el nombre de la cuenta en Cultus, p. ej. <code>Principal</code></>} />
                 </>
               )}
             </ul>

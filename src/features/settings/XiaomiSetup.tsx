@@ -5,7 +5,7 @@ import { WATCH_INGEST_URL, useCreateWatchToken, useWatch } from './watch';
 
 const when = (iso: string) => new Date(iso).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
 
-/** Xiaomi no tiene API: Mi Fitness escribe en Salud de Apple y un Atajo lo envía a NySo's con este token. */
+/** Xiaomi no tiene API: Mi Fitness escribe en Salud de Apple y un Atajo lo envía a Cultus con este token. */
 export function XiaomiSetup() {
   const watch = useWatch();
   const create = useCreateWatchToken();
