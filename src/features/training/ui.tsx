@@ -74,8 +74,9 @@ export function Toaster() {
 
 /** Confirmación con hoja inferior; devuelve una promesa con la respuesta. */
 export function useConfirm() {
-  const [req, setReq] = useState<{ title: string; text: string; action: string; resolve: (ok: boolean) => void } | null>(null);
-  const ask = (title: string, text: string, action: string) => new Promise<boolean>((resolve) => setReq({ title, text, action, resolve }));
+  const [req, setReq] = useState<{ title: string; text: string; action: string; tone: 'danger' | 'primary'; resolve: (ok: boolean) => void } | null>(null);
+  const ask = (title: string, text: string, action: string, tone: 'danger' | 'primary' = 'danger') =>
+    new Promise<boolean>((resolve) => setReq({ title, text, action, tone, resolve }));
   const close = (ok: boolean) => {
     req?.resolve(ok);
     setReq(null);
@@ -84,7 +85,7 @@ export function useConfirm() {
     <Sheet open={Boolean(req)} onClose={() => close(false)} title={req?.title ?? ''}>
       <p className="muted">{req?.text}</p>
       <div className="sheet-actions">
-        <button type="button" className="danger" onClick={() => close(true)}>
+        <button type="button" className={req?.tone ?? 'danger'} onClick={() => close(true)}>
           {req?.action}
         </button>
         <button type="button" onClick={() => close(false)}>

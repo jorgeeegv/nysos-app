@@ -149,18 +149,26 @@ export type AccessRequest = {
 };
 const accessKey = ['account', 'access-requests'] as const;
 
-/** Solicitudes de acceso pendientes (solo administrador). Se refresca al volver a la app. */
+/** Solicitudes de acceso, también las ya decididas (solo administrador). Se refresca al volver a la app y cada minuto. */
 export function useAccessRequests(enabled: boolean) {
   return useQuery({
     queryKey: accessKey,
     enabled,
     queryFn: async (): Promise<AccessRequest[]> => {
-      const { data, error, response } = await api.GET('/account/access-requests/', { params: { query: { status: 'pending' } } });
+      const { data, error, response } = await api.GET('/account/access-requests/', { params: { query: { status: 'all' } } });
       if (!data) return fail(error, response);
       return data;
     },
     refetchOnWindowFocus: true,
+    refetchInterval: 60_000,
   });
+}
+
+/** Cuántas solicitudes esperan decisión; 0 si no eres el administrador. */
+export function usePendingAccessCount(): number {
+  const isAdmin = useAccount().data?.isAdmin ?? false;
+  const requests = useAccessRequests(isAdmin);
+  return isAdmin ? (requests.data?.filter((r) => r.status === 'pending').length ?? 0) : 0;
 }
 
 export function useDecideAccess() {
@@ -173,6 +181,9 @@ export function useDecideAccess() {
         : await api.POST('/account/access-requests/{id}/reject', { params });
       if (!response.ok) fail(error, response);
     },
-    onSuccess: (_data, { id }) => qc.setQueryData<AccessRequest[]>(accessKey, (list) => list?.filter((r) => r.id !== id)),
+    onSuccess: (_data, { id, approve }) =>
+      qc.setQueryData<AccessRequest[]>(accessKey, (list) => list?.map((r) => (r.id === id ? { ...r, status: approve ? 'approved' : 'rejected', decidedAt: new Date().toISOString() } : r))),
+    // Otro dispositivo pudo decidirla antes: la lista del servidor manda.
+    onError: () => qc.invalidateQueries({ queryKey: accessKey }),
   });
 }
