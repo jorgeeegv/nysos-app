@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
@@ -19,6 +19,7 @@ import {
   type Previous,
 } from './model';
 import { hasBlock, useLayout } from '../../lib/layout';
+import { applyScrollTarget } from '../../lib/scrollTarget';
 import { useReadiness } from '../fitness/garminToday';
 import { ADVICE } from '../fitness/readiness';
 import { ReadinessSheet, ReadinessStrip } from '../fitness/ReadinessSheet';
@@ -86,6 +87,31 @@ function SessionEditor({ view, week, day }: { view: BlockView; week: number; day
     return a + (l.customText != null ? (l.customText.trim() ? 1 : 0) : l.sets.filter((s) => s.done).length);
   }, 0);
 
+  // Primera serie sin hacer: al entrar, la pantalla se coloca ahí.
+  const pendingEx = day.exercises.find((e) => {
+    const l = logs[e.row]!;
+    return l.customText != null ? !l.customText.trim() : l.sets.some((s) => !s.done);
+  });
+
+  // La recomendación puede llegar después y empujar las series: se recoloca mientras no se haya tocado la pantalla.
+  const root = useRef<HTMLElement>(null);
+  const touched = useRef(false);
+  useEffect(() => {
+    const el = root.current?.closest<HTMLElement>('.scroller');
+    if (!el) return;
+    const stop = () => {
+      touched.current = true;
+    };
+    const events = ['pointerdown', 'wheel', 'keydown'] as const;
+    events.forEach((e) => el.addEventListener(e, stop, { passive: true }));
+    return () => events.forEach((e) => el.removeEventListener(e, stop));
+  }, []);
+  const hasAdvice = Boolean(shown);
+  useLayoutEffect(() => {
+    const el = root.current?.closest<HTMLElement>('.scroller');
+    if (el && !touched.current) applyScrollTarget(el);
+  }, [hasAdvice, level]);
+
   function change(row: number, fn: (l: ExerciseLog) => ExerciseLog) {
     const next = { ...logs, [row]: fn(logs[row]!) };
     setLogs(next);
@@ -127,7 +153,7 @@ function SessionEditor({ view, week, day }: { view: BlockView; week: number; day
   const showBar = !done || dirty;
 
   return (
-    <section className="stack session">
+    <section className="stack session" ref={root}>
       <header className="session-head">
         <div className="row">
           <Link to="/entreno/plan" className="back-btn" aria-label="Volver al plan">
@@ -180,7 +206,7 @@ function SessionEditor({ view, week, day }: { view: BlockView; week: number; day
       )}
 
       {day.exercises.map((e, i) => (
-        <ExerciseCard key={e.row} today={readiness && !adjusted && level !== 'plan' ? pendingText(adjustLog(logs[e.row]!, ADVICE[level])) : ''} n={i + 1} ex={e} week={week} log={logs[e.row]!} prev={previous[e.row] ?? null} invalid={invalid} onChange={(fn) => change(e.row, fn)} />
+        <ExerciseCard key={e.row} target={e !== pendingEx ? undefined : completed > 0 ? 'group' : 'row'} today={readiness && !adjusted && level !== 'plan' ? pendingText(adjustLog(logs[e.row]!, ADVICE[level])) : ''} n={i + 1} ex={e} week={week} log={logs[e.row]!} prev={previous[e.row] ?? null} invalid={invalid} onChange={(fn) => change(e.row, fn)} />
       ))}
 
       <div className="row wrap center-row">
@@ -248,6 +274,7 @@ function ExerciseCard({
   prev,
   invalid,
   today,
+  target,
   onChange,
 }: {
   n: number;
@@ -258,12 +285,15 @@ function ExerciseCard({
   invalid: Set<string>;
   /** Propuesta para hoy según la recuperación; vacío si no hay cambios. */
   today: string;
+  /** Este ejercicio tiene la primera serie pendiente. 'group': enseñarlo desde su título; 'row': mover lo justo. */
+  target?: 'group' | 'row' | undefined;
   onChange: (fn: (l: ExerciseLog) => ExerciseLog) => void;
 }) {
   const repsRefs = useRef<(HTMLInputElement | null)[]>([]);
   // Texto mientras se escribe ("22," no es aún un número).
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const allDone = log.customText != null ? Boolean(log.customText.trim()) : log.sets.length > 0 && log.sets.every((s) => s.done);
+  const firstPending = log.sets.findIndex((s) => !s.done);
   const setField = (i: number, patch: Partial<SetEntry>) => onChange((l) => ({ ...l, sets: l.sets.map((s, j) => (j === i ? { ...s, ...patch } : s)) }));
   const numInput = (i: number, field: 'weightKg' | 'rpe', label: string, placeholder: string) => {
     const k = `${i}:${field}`;
@@ -338,7 +368,7 @@ function ExerciseCard({
               </span>
             </div>
             {log.sets.map((s, i) => (
-              <div key={i} className={`set-row ${s.done ? 'done' : ''}`} role="row">
+              <div key={i} className={`set-row ${s.done ? 'done' : ''}`} role="row" data-scroll-target={i === firstPending ? target : undefined}>
                 <span className="set-n">{i + 1}</span>
                 {numInput(i, 'weightKg', 'kilos', 'kg')}
                 <input
@@ -394,6 +424,7 @@ function ExerciseCard({
       ) : (
         <div className="stack-sm">
           <textarea
+            data-scroll-target={target}
             value={log.customText}
             placeholder="Texto que irá al Excel"
             onChange={(e) => onChange((l) => ({ ...l, customText: e.target.value.replace(/\n/g, ' ') }))}
