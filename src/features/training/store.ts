@@ -17,7 +17,10 @@ export type SessionState = {
   performedOn: string | null;
   /** Borrador mientras está en curso, por fila del Excel. Al finalizar se escribe en el Excel y se borra. */
   draft?: Record<number, ExerciseLog>;
+  /** Ajuste por recuperación aplicado. Guarda las series previas para deshacerlo y para no heredar el peso rebajado. */
+  adjusted?: Adjustment;
 };
+export type Adjustment = { level: 'ajusta' | 'suave'; before: Record<number, ExerciseLog> };
 
 export type StoredBlock = {
   id: string;

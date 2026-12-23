@@ -1,42 +1,20 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, type LinkProps } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
 import { CalendarDays, Check, ChevronRight, Dumbbell, HeartPulse, History, ListChecks, Moon, Pill, Settings2, Sheet as SheetIcon } from 'lucide-react';
 import { hasBlock, useLayout } from '../../lib/layout';
-import { api } from '../../api/client';
 import { Ring } from '../../ui/Meter';
 import { PageHead } from '../../ui/Tile';
-import { activeBlock, useTrainingStore } from '../training/store';
-import { blockStats, dayTitle, recentSessions, toggleIntake, viewOf, weekSummary, type BlockView, type RecentSession } from '../training/model';
+import { activeBlock, sessionKey, useTrainingStore, type TrainingData } from '../training/store';
+import { blockStats, dayTitle, pendingLogs, readinessChanges, recentSessions, toggleIntake, viewOf, weekSummary, type BlockView, type RecentSession } from '../training/model';
 import { WEEKDAYS, WEEKDAYS_SHORT, addDaysIso, fmtDate, localIso } from '../training/dates';
 import { weekTag } from '../training/excel/notation';
+import type { PlanDay } from '../training/excel/plan';
 import { useGarminAutoSync } from './useGarminAutoSync';
 import { WellnessCard } from './WellnessCard';
-import { keepUntilSynced } from './garminQuery';
-
-function useGarminToday(today: string, enabled: boolean) {
-  const status = useQuery({
-    queryKey: ['garmin-status'],
-    enabled,
-    queryFn: async () => (await api.GET('/integrations/garmin')).data,
-    staleTime: 60_000,
-    refetchInterval: (q) => (q.state.data?.syncing ? 3000 : false),
-  });
-  const range = { from: addDaysIso(today, -6), to: today };
-  const daily = useQuery({
-    queryKey: ['training-daily', range, status.data?.lastSyncAt],
-    placeholderData: (prev, prevQuery) => keepUntilSynced(prev, prevQuery, ['training-daily', range, status.data?.lastSyncAt]),
-    enabled: Boolean(status.data?.lastSyncAt),
-    queryFn: async () => (await api.GET('/training/daily', { params: { query: range } })).data ?? [],
-  });
-  return {
-    connected: status.data?.connected ?? false,
-    loading: status.isLoading,
-    syncing: status.data?.syncing ?? false,
-    lastSyncAt: status.data?.lastSyncAt ?? null,
-    rows: daily.data ?? [],
-  };
-}
+import { useGarminToday, useReadiness } from './garminToday';
+import { ADVICE } from './readiness';
+import { ReadinessSheet, ReadinessStrip } from './ReadinessSheet';
 
 export function FitnessPanel() {
   const layout = useLayout();
@@ -70,7 +48,7 @@ export function FitnessPanel() {
     <section className="stack fitness">
       <PageHead eyebrow={fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })} title="Fitness" />
 
-      {routine && <TodayHero view={view} slot={todaySlot ?? null} next={sum?.next ?? null} loading={store.status === 'loading'} />}
+      {routine && <TodayHero data={data} today={today} health={health} view={view} slot={todaySlot ?? null} next={sum?.next ?? null} loading={store.status === 'loading'} />}
       {!routine && !supps && !health && <p className="card muted">Activa Rutina, Suplementos o Salud en Cuenta › Secciones.</p>}
 
       {/* Suplementos justo debajo del entreno de hoy: es lo que se marca a diario. */}
@@ -231,7 +209,7 @@ function RecentRow({ r }: { r: RecentSession }) {
   );
 }
 
-function TodayHero({ view, slot, next, loading }: { view: BlockView | null; slot: ReturnType<typeof weekSummary>['slots'][number] | null; next: ReturnType<typeof weekSummary>['next']; loading: boolean }) {
+function TodayHero({ data, today, health, view, slot, next, loading }: { data: TrainingData | null; today: string; health: boolean; view: BlockView | null; slot: ReturnType<typeof weekSummary>['slots'][number] | null; next: ReturnType<typeof weekSummary>['next']; loading: boolean }) {
   if (loading) return <section className="card ink fx-hero" aria-busy="true" />;
   if (!view)
     return (
@@ -257,6 +235,7 @@ function TodayHero({ view, slot, next, loading }: { view: BlockView | null; slot
           {sub ? `${sub} · ` : ''}
           {slot.day.exercises.length} ejercicios
         </p>
+        {!done && data && <TodayReadiness data={data} today={today} enabled={health} view={view} week={slot.week} day={slot.day} />}
         <Link className={`button block ${done ? '' : 'primary'}`} to="/entreno/sesion/$week/$day" params={{ week: String(slot.week), day: String(slot.day.index) }}>
           {done ? 'Hecho · ver o editar' : slot.status === 'in_progress' ? 'Continuar entrenamiento' : 'Empezar entrenamiento'}
         </Link>
@@ -278,5 +257,28 @@ function TodayHero({ view, slot, next, loading }: { view: BlockView | null; slot
         </Link>
       )}
     </section>
+  );
+}
+
+/** Cruza la noche y el día de Garmin con el entreno que toca hoy. Se aplica dentro de la sesión. */
+function TodayReadiness({ data, today, enabled, view, week, day }: { data: TrainingData; today: string; enabled: boolean; view: BlockView; week: number; day: PlanDay }) {
+  const { ready, readiness } = useReadiness(today, enabled);
+  const [open, setOpen] = useState(false);
+  const applied = view.block.sessions[sessionKey(week, day.index)]?.adjusted;
+  if (!ready) return null;
+  if (!readiness) return <p className="tile-sub">Sin datos de esta noche: sincroniza Garmin para ajustar el entreno.</p>;
+  return (
+    <>
+      <ReadinessStrip level={applied?.level ?? readiness.level} applied={Boolean(applied)} onOpen={() => setOpen(true)} />
+      {/* En el body: dentro de la tarjeta oscura heredaría sus colores. */}
+      {createPortal(
+      <ReadinessSheet open={open} onClose={() => setOpen(false)} readiness={applied ? { ...readiness, ...ADVICE[applied.level] } : readiness} changes={open ? readinessChanges(day, pendingLogs(data, view, week, day), applied?.level ?? readiness.level, applied) : []}>
+        <Link className="button primary block" to="/entreno/sesion/$week/$day" params={{ week: String(week), day: String(day.index) }}>
+          {applied || readiness.level === 'plan' ? 'Ir al entreno' : 'Ir al entreno para aplicarlo'}
+        </Link>
+      </ReadinessSheet>,
+        document.body,
+      )}
+    </>
   );
 }

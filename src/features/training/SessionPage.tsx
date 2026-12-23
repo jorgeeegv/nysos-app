@@ -7,8 +7,9 @@ import {
   clearSession,
   exerciseText,
   finishSession,
-  initialLog,
+  pendingLogs,
   previousFor,
+  readinessChanges,
   saveDraft,
   scheduledDate,
   sessionShareText,
@@ -17,6 +18,11 @@ import {
   type BlockView,
   type Previous,
 } from './model';
+import { hasBlock, useLayout } from '../../lib/layout';
+import { useReadiness } from '../fitness/garminToday';
+import { ADVICE } from '../fitness/readiness';
+import { ReadinessSheet, ReadinessStrip } from '../fitness/ReadinessSheet';
+import { adjustLog, pendingText, restoreLog } from './adjust';
 import { sessionKey, type ExerciseLog, type SetEntry } from './store';
 import type { PlanDay, PlanExercise } from './excel/plan';
 import { fmtNum, weekTag } from './excel/notation';
@@ -45,7 +51,7 @@ function SessionEditor({ view, week, day }: { view: BlockView; week: number; day
 
   const [previous] = useState(() => Object.fromEntries(day.exercises.map((e) => [e.row, previousFor(data, view, e, week)])));
   const [logs, setLogs] = useState<Record<number, ExerciseLog>>(
-    () => stored?.draft ?? Object.fromEntries(day.exercises.map((e) => [e.row, initialLog(view, e, week, previous[e.row] ?? null)])),
+    () => pendingLogs(data, view, week, day),
   );
   const [dirty, setDirty] = useState(Boolean(stored?.draft && done));
   const [invalid, setInvalid] = useState<Set<string>>(new Set());
@@ -54,6 +60,24 @@ function SessionEditor({ view, week, day }: { view: BlockView; week: number; day
   const planned = scheduledDate(view.block, week, day.index);
   // Se puede registrar o corregir cualquier día: por defecto, el día previsto si ya pasó.
   const [performedOn, setPerformedOn] = useState(() => stored?.performedOn ?? (planned && planned < today ? planned : today));
+
+  // El ajuste por recuperación solo tiene sentido para lo que se entrena hoy.
+  const health = hasBlock(useLayout(), 'fitness', 'salud');
+  const { readiness } = useReadiness(today, health && !done && performedOn === today);
+  const [explaining, setExplaining] = useState(false);
+  const adjusted = done ? undefined : stored?.adjusted;
+  const level = adjusted?.level ?? readiness?.level ?? 'plan';
+  // Ya aplicado, se puede deshacer aunque no haya conexión para leer Garmin.
+  const shown = readiness ?? (adjusted ? { ...ADVICE[adjusted.level], signals: [] } : null);
+
+  function toggleAdjust() {
+    if (level === 'plan') return;
+    const next = Object.fromEntries(Object.entries(logs).map(([row, l]) => [row, adjusted ? restoreLog(l, adjusted.before[Number(row)]) : adjustLog(l, ADVICE[level])]));
+    saveDraft(view.block.id, week, day.index, next, adjusted ? null : { level, before: logs });
+    setLogs(next);
+    setExplaining(false);
+    toast(adjusted ? 'Vuelves a la pauta original' : 'Series pendientes ajustadas');
+  }
 
   const total = day.exercises.reduce((a, e) => a + (logs[e.row]?.customText != null ? 1 : (logs[e.row]?.sets.length ?? 0)), 0);
   const completed = day.exercises.reduce((a, e) => {
@@ -134,8 +158,29 @@ function SessionEditor({ view, week, day }: { view: BlockView; week: number; day
         </div>
       </header>
 
+      {shown && (
+        <>
+          <ReadinessStrip level={level} applied={Boolean(adjusted)} onOpen={() => setExplaining(true)} />
+          <ReadinessSheet
+            open={explaining}
+            onClose={() => setExplaining(false)}
+            readiness={{ ...shown, ...ADVICE[level] }}
+            changes={explaining ? readinessChanges(day, logs, level, adjusted) : []}
+          >
+            {level !== 'plan' && (
+              <button type="button" className={adjusted ? '' : 'primary'} onClick={toggleAdjust}>
+                {adjusted ? 'Volver a la pauta original' : 'Aplicar a las series pendientes'}
+              </button>
+            )}
+            <button type="button" onClick={() => setExplaining(false)}>
+              Cerrar
+            </button>
+          </ReadinessSheet>
+        </>
+      )}
+
       {day.exercises.map((e, i) => (
-        <ExerciseCard key={e.row} n={i + 1} ex={e} week={week} log={logs[e.row]!} prev={previous[e.row] ?? null} invalid={invalid} onChange={(fn) => change(e.row, fn)} />
+        <ExerciseCard key={e.row} today={readiness && !adjusted && level !== 'plan' ? pendingText(adjustLog(logs[e.row]!, ADVICE[level])) : ''} n={i + 1} ex={e} week={week} log={logs[e.row]!} prev={previous[e.row] ?? null} invalid={invalid} onChange={(fn) => change(e.row, fn)} />
       ))}
 
       <div className="row wrap center-row">
@@ -202,6 +247,7 @@ function ExerciseCard({
   log,
   prev,
   invalid,
+  today,
   onChange,
 }: {
   n: number;
@@ -210,6 +256,8 @@ function ExerciseCard({
   log: ExerciseLog;
   prev: Previous | null;
   invalid: Set<string>;
+  /** Propuesta para hoy según la recuperación; vacío si no hay cambios. */
+  today: string;
   onChange: (fn: (l: ExerciseLog) => ExerciseLog) => void;
 }) {
   const repsRefs = useRef<(HTMLInputElement | null)[]>([]);
@@ -263,6 +311,12 @@ function ExerciseCard({
             {ex.rpes[week] != null && ` · RPE ${fmtNum(ex.rpes[week]!)}`}
           </code>
         </div>
+        {today && (
+          <div className="ex-today">
+            <span className="muted small">Propuesta para hoy</span>
+            <code>{today}</code>
+          </div>
+        )}
         {prev && (
           <div>
             <span className="muted small">{prev.label}</span>
