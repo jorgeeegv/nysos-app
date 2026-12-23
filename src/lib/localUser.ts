@@ -1,4 +1,4 @@
-import { createStore, get, promisifyRequest } from 'idb-keyval';
+import { createStore, delMany, get, promisifyRequest } from 'idb-keyval';
 
 /**
  * Usuario dueño de los datos que viven solo en este dispositivo (Entreno, suplementos, foto).
@@ -71,4 +71,18 @@ export async function claimKey(key: string, userId: string | null): Promise<stri
     await promisifyRequest(store.transaction);
   });
   return mine;
+}
+
+/** Borra de este dispositivo los datos del usuario actual (al eliminar su cuenta), incluida la copia anterior a separar por usuario. */
+export async function forgetLocalUser(keys: string[]) {
+  const userId = current;
+  if (!userId) return;
+  for (const key of keys) {
+    const mine = (await get<string>(ownerKey(key))) === userId;
+    // El dueño se conserva: así otro usuario no adopta nada después.
+    await delMany([scoped(key, userId), ...(mine ? [key] : [])]);
+  }
+  for (const k of [KEY, `nysos/layout/${userId}`, `nysos/rutina-borrador/${userId}`]) localStorage.removeItem(k);
+  current = null;
+  listeners.forEach((l) => l());
 }

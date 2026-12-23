@@ -43,7 +43,7 @@ export function ShortcutGuide({ url, token, copy }: { url: string; token: string
         <p className="muted small">
           {mode === 'applepay'
             ? 'Se lanza sola cada vez que pagas con el iPhone o el reloj. Es la más fiable: Cartera da el importe y el comercio ya separados.'
-            : 'Se lanza con cada notificación de la app del banco (CaixaBank, Cobee/Pluxee…). Sirve para cobros, Bizum, transferencias y pagos con tarjeta física. Solo está disponible si tu versión de iOS tiene el disparador «Notificación».'}
+            : 'Se lanza con cada notificación de la app de tu banco. Sirve para cobros, Bizum, transferencias y pagos con tarjeta física. Solo está disponible si tu versión de iOS tiene el disparador «Notificación».'}
         </p>
 
         <ol className="steps">
@@ -60,7 +60,7 @@ export function ShortcutGuide({ url, token, copy }: { url: string; token: string
             </li>
           ) : (
             <li>
-              Elige <strong>Notificación</strong>. En «App», selecciona <strong>CaixaBank</strong> (repite todo el proceso luego para Cobee). Si te deja filtrar por texto,
+              Elige <strong>Notificación</strong>. En «App», selecciona la de tu <strong>banco</strong> (si usas varias, repite todo el proceso con cada una). Si te deja filtrar por texto,
               pon <code>€</code> para ignorar avisos sin importe. Marca <strong>Ejecutar inmediatamente</strong> y pulsa <strong>Siguiente</strong>.
             </li>
           )}
@@ -101,7 +101,7 @@ export function ShortcutGuide({ url, token, copy }: { url: string; token: string
               ) : (
                 <>
                   <Field copy={copy} k="text" v={<><strong>Entrada del atajo → Cuerpo</strong> (el texto de la notificación)</>} />
-                  <Field copy={copy} k="account" v={<>escribe a mano el nombre de la cuenta en NySo’s, p. ej. <code>CaixaBank</code> o <code>Cobee</code></>} />
+                  <Field copy={copy} k="account" v={<>escribe a mano el nombre de la cuenta en NySo’s, p. ej. <code>Principal</code></>} />
                 </>
               )}
             </ul>

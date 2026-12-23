@@ -30,6 +30,7 @@
   background: var(--surface-2); color: var(--text); width: 100%; min-width: 0; resize: vertical;
 }
 .training select { width: auto; max-width: 62%; }
+.training .field select { width: 100%; max-width: none; }
 .pill { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: var(--surface-2); color: var(--text); white-space: nowrap; }
 .pill.done { background: var(--accent); color: var(--on-accent); }
 .pill.in_progress { background: color-mix(in srgb, var(--accent-2) 18%, transparent); color: var(--accent-2); }
@@ -521,3 +522,9 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / 0.4); -webkit-backdrop-filter: 
 .wl-bb { position: relative; height: 8px; margin-top: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
 .wl-bb > em { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 18%, transparent); }
 .wl-bb > span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--accent); transform-origin: left; animation: wl-grow 0.7s var(--ease) both; }
+
+/* ───────── Crear rutina ───────── */
+.routine-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.routine-ex { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--hairline); }
+.routine-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.routine-nums .wide { grid-column: span 2; }

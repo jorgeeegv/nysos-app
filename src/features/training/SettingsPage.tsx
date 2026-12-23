@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
+import { hasBlock, useLayout } from '../../lib/layout';
 import { SubHeader } from '../../ui/Tile';
 import { ImportCard, useTraining } from './TrainingLayout';
 import { dayTitle, subtitleOf, viewOf } from './model';
@@ -10,6 +11,7 @@ import { toast, useConfirm } from './ui';
 
 export function SettingsPage() {
   const { data, view } = useTraining();
+  const withSupplements = hasBlock(useLayout(), 'fitness', 'suplementos');
   const confirm = useConfirm();
   const [importing, setImporting] = useState(false);
 
@@ -44,7 +46,7 @@ export function SettingsPage() {
               />
             </label>
             <p className="muted small">
-              S1 es la semana {view.plan.weekNumbers[0]} del entrenador
+              S1 es la semana {view.plan.weekNumbers[0]} del plan
               {view.plan.weekNumbers.length > 1 && `; S2 (semana ${view.plan.weekNumbers[1]}) empieza el ${fmtDate(addDaysIso(view.block.startDate, 7), { day: 'numeric', month: 'long' })}`}.
             </p>
           </div>
@@ -62,7 +64,7 @@ export function SettingsPage() {
                 />
               </label>
             ))}
-            <p className="muted small">Si el entrenador lo escribe en la celda del día (“DÍA 1 - Espalda, bíceps”), se coge de ahí.</p>
+            <p className="muted small">Si el Excel lo trae en la celda del día (“DÍA 1 - Espalda, bíceps”), se coge de ahí.</p>
           </div>
 
           <h2>Qué toca cada día de la semana</h2>
@@ -94,13 +96,15 @@ export function SettingsPage() {
         </>
       )}
 
-      <Link to="/entreno/suplementos" className="card row between plain">
-        <span>
-          <strong>Suplementos</strong>
-          <small className="muted block-text">{data.supplements.length} en tu lista · añadir, quitar y dosis</small>
-        </span>
-        <ChevronRight size={18} className="muted" aria-hidden="true" />
-      </Link>
+      {withSupplements && (
+        <Link to="/entreno/suplementos" className="card row between plain">
+          <span>
+            <strong>Suplementos</strong>
+            <small className="muted block-text">{data.supplements.length} en tu lista · añadir, quitar y dosis</small>
+          </span>
+          <ChevronRight size={18} className="muted" aria-hidden="true" />
+        </Link>
+      )}
 
       <div className="row between">
         <h2>Bloques</h2>
@@ -142,9 +146,14 @@ export function SettingsPage() {
       {importing ? (
         <ImportCard onDone={() => setImporting(false)} />
       ) : (
-        <button type="button" onClick={() => setImporting(true)}>
-          Importar nuevo Excel
-        </button>
+        <div className="row wrap">
+          <Link to="/entreno/crear" className="button grow">
+            Crear rutina
+          </Link>
+          <button type="button" className="grow" onClick={() => setImporting(true)}>
+            Importar Excel
+          </button>
+        </div>
       )}
 
       <p className="card muted small">

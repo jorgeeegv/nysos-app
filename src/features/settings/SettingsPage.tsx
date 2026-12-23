@@ -1,11 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Camera } from 'lucide-react';
-import { removeAvatar, saveAvatar, useAvatar } from '../../lib/avatar';
+import { AVATAR_KEY, removeAvatar, saveAvatar, useAvatar } from '../../lib/avatar';
+import { hasBlock, routeAllowed, useLayout } from '../../lib/layout';
+import { forgetLocalUser } from '../../lib/localUser';
+import { SectionsCard } from '../layout/SectionsCard';
 import { Link } from '@tanstack/react-router';
 import { useAuth } from '../auth/AuthContext';
 import { useThemePreference, type ThemePreference } from '../../lib/theme';
 import { ImportCard } from '../training/TrainingLayout';
-import { activeBlock, useTrainingStore } from '../training/store';
+import { TRAINING_KEY, activeBlock, useTrainingStore } from '../training/store';
 import { exportFile, viewOf } from '../training/model';
 import { fmtDate } from '../training/dates';
 import { shareFile } from '../training/share';
@@ -19,6 +22,7 @@ import {
   useAccessRequests,
   useAccount,
   useDecideAccess,
+  useDeleteAccount,
   useChangePassword,
   useChangeTheme,
   useRevokeSession,
@@ -28,9 +32,10 @@ import {
   type Account,
 } from './account';
 
-/** Ajustes del usuario: perfil, apariencia, plantilla de Entreno, finanzas, seguridad y salir. */
+/** Ajustes del usuario: perfil, apariencia, secciones, plantilla de Entreno, finanzas, seguridad y salir. */
 export function SettingsPage() {
   const account = useAccount();
+  const layout = useLayout();
   const { logout } = useAuth();
   const confirm = useConfirm();
 
@@ -56,14 +61,16 @@ export function SettingsPage() {
 
       {account.data ? <ProfileCard key={`${account.data.displayName}|${account.data.email}`} account={account.data} /> : account.isError && <p className="card muted small">No se pueden cargar tus datos sin conexión.</p>}
       <AppearanceCard />
-      <TemplateCard />
-      <FinanceAlertsCard />
+      <SectionsCard />
+      {hasBlock(layout, 'fitness', 'rutina') && <TemplateCard />}
+      {routeAllowed(layout, '/finanzas') && <FinanceAlertsCard />}
       {account.data?.isAdmin && <AccessRequestsCard />}
       <SecurityCard hasPassword={account.data?.hasPassword ?? true} />
 
       <button type="button" className="danger block" onClick={() => void onLogout()}>
         Cerrar sesión
       </button>
+      {account.data && !account.data.isAdmin && <DeleteAccount account={account.data} />}
       <p className="muted small center-text">
         Tu foto de perfil se guarda solo en este dispositivo. La sesión no caduca: sigues dentro hasta que la cierres tú o la cierres desde otro dispositivo.
         {account.data && ` Cuenta creada el ${fmtDate(account.data.createdAt.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' })}.`}
@@ -114,10 +121,74 @@ function initials(a: Account | undefined) {
 }
 
 const ERRORS: Record<string, string> = {
+  owner_account: 'La cuenta del administrador no se puede eliminar',
+  email_mismatch: 'El email no coincide con el de tu cuenta',
   invalid_password: 'La contraseña actual no es correcta',
   email_taken: 'Ese email ya lo usa otra cuenta',
 };
 const errorText = (e: unknown) => (e instanceof ApiError && ERRORS[e.code]) || 'No se ha podido guardar. Revisa la conexión.';
+
+// ───────────────────────── Eliminar cuenta ─────────────────────────
+
+function DeleteAccount({ account }: { account: Account }) {
+  const { logout } = useAuth();
+  const remove = useDeleteAccount();
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState('');
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    try {
+      await remove.mutateAsync(account.hasPassword ? { currentPassword: value } : { confirmEmail: value });
+    } catch {
+      return; // el error se muestra en el formulario
+    }
+    // La cuenta ya no existe: si el almacenamiento falla, se sale igualmente.
+    await forgetLocalUser([TRAINING_KEY, AVATAR_KEY]).catch(() => undefined);
+    await logout();
+  }
+
+  if (!open)
+    return (
+      <button type="button" className="ghost danger-text" onClick={() => setOpen(true)}>
+        Eliminar cuenta
+      </button>
+    );
+  return (
+    <form className="card stack-sm" onSubmit={(e) => void onSubmit(e)}>
+      <strong>Eliminar cuenta</strong>
+      <p className="muted small">
+        Se borran tus finanzas, objetivos y datos de salud del servidor, y tus entrenos y tu foto de este dispositivo. No se puede deshacer: exporta antes el Excel si lo
+        quieres conservar.
+      </p>
+      <label className="field">
+        {account.hasPassword ? 'Contraseña actual' : `Escribe ${account.email} para confirmar`}
+        <input
+          type={account.hasPassword ? 'password' : 'text'}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          autoComplete={account.hasPassword ? 'current-password' : 'off'}
+          autoCapitalize="none"
+          spellCheck={false}
+          required
+        />
+      </label>
+      {remove.isError && (
+        <p role="alert" className="error small">
+          {errorText(remove.error)}
+        </p>
+      )}
+      <div className="row">
+        <button type="button" className="grow" onClick={() => setOpen(false)}>
+          Cancelar
+        </button>
+        <button type="submit" className="grow danger" disabled={remove.isPending || !value}>
+          {remove.isPending ? 'Eliminando…' : 'Eliminar'}
+        </button>
+      </div>
+    </form>
+  );
+}
 
 // ───────────────────────── Perfil ─────────────────────────
 
@@ -254,12 +325,12 @@ function TemplateCard() {
               <span className="break grow">
                 <strong>{block.fileName}</strong>
                 <small className="muted">
-                  {weeks ? `${weeks} · ` : ''}importado el {fmtDate(block.importedAt.slice(0, 10), { day: 'numeric', month: 'short', year: 'numeric' })}
+                  {weeks ? `${weeks} · ` : ''}añadido el {fmtDate(block.importedAt.slice(0, 10), { day: 'numeric', month: 'short', year: 'numeric' })}
                 </small>
               </span>
             </div>
           ) : (
-            <p className="muted small">Aún no has importado el Excel de tu entrenador.</p>
+            <p className="muted small">Aún no tienes rutina. Créala en Fitness o importa un Excel.</p>
           ))}
         {store.status === 'ready' &&
           (replacing ? (

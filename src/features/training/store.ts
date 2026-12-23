@@ -5,7 +5,7 @@ import type { CellEdits } from './excel/xlsx';
 
 /**
  * Datos de Entreno guardados solo en este dispositivo (IndexedDB), sin pasar por la API y separados por usuario.
- * El Excel del entrenador es la fuente de verdad: se guarda el original y las celdas cambiadas,
+ * El Excel de la rutina (importado o creado en la app) es la fuente de verdad: se guarda el original y las celdas cambiadas,
  * y lo registrado se escribe en su columna "Pesos - Repeticiones - @".
  */
 
@@ -53,15 +53,10 @@ export type TrainingData = {
   intakes: Record<string, string[]>;
 };
 
-const KEY = 'nysos/entreno/v1';
+export const TRAINING_KEY = 'nysos/entreno/v1';
+const KEY = TRAINING_KEY;
 
-export const DEFAULT_SUPPLEMENTS: Supplement[] = [
-  { id: 'omega3', name: 'Omega 3', emoji: '🐟', dose: '' },
-  { id: 'multivitaminico', name: 'Multivitamínico', emoji: '💊', dose: '' },
-  { id: 'magnesio', name: 'Magnesio', emoji: '🌙', dose: '' },
-];
-
-const empty = (): TrainingData => ({ version: 1, blocks: [], activeId: null, supplements: DEFAULT_SUPPLEMENTS, intakes: {} });
+const empty = (): TrainingData => ({ version: 1, blocks: [], activeId: null, supplements: [], intakes: {} });
 
 type State = { status: 'loading' } | { status: 'ready'; data: TrainingData } | { status: 'error'; message: string };
 

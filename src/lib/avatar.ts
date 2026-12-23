@@ -6,7 +6,8 @@ import { claimKey, getLocalUser, onLocalUserChange } from './localUser';
  * Foto de perfil guardada SOLO en este dispositivo (IndexedDB del navegador/webview). Nunca se envía al servidor.
  * Cada usuario del dispositivo tiene la suya. Se reescala a 320 px para que ocupe poco (~20-40 KB).
  */
-const KEY = 'nysos/avatar';
+export const AVATAR_KEY = 'nysos/avatar';
+const KEY = AVATAR_KEY;
 const SIZE = 320;
 
 let url: string | null = null;

@@ -325,7 +325,7 @@ input[type='date'], input[type='month'] { -webkit-appearance: none; appearance: 
   position: fixed; z-index: 30; left: 0; right: 0; margin-inline: auto;
   bottom: var(--tab-bottom); width: min(calc(100% - 24px), 440px); height: var(--tab-h);
   view-transition-name: tabbar;
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 6px;
   border-radius: 30px; background: var(--glass); border: 1px solid var(--glass-border);
   -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
   box-shadow: var(--shadow-float);
@@ -504,3 +504,8 @@ button.card.box.ink, button.card.box.accent { border-color: transparent; }
 .copy-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 0; padding: 2px 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); font-weight: 500; vertical-align: baseline; max-width: 100%; }
 .copy-chip code { background: none; padding: 0; font-size: 0.8rem; word-break: break-all; text-align: left; }
 button.copy-chip { min-height: 0; height: auto; padding: 1px 7px; border-radius: 6px; line-height: 1.4; margin: 1px 0; }
+
+/* ───────── Secciones (Cuenta) ───────── */
+.section-item + .section-item { border-top: 1px solid var(--hairline); }
+.switch-row.sub { margin-left: 46px; padding: 8px 0; font-size: 0.95rem; border-top: 1px solid var(--hairline); }
+.switch-row input[type='checkbox']:disabled { opacity: 0.5; cursor: default; }
