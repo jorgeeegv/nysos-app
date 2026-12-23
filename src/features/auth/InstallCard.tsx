@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Bell, Check, Copy, Ellipsis, EllipsisVertical, Maximize, Plus, Share, Smartphone, SquarePlus, X, Zap } from 'lucide-react';
 import { guideFor, isIos, isStandalone, requestInstall, useJustInstalled, type InstallGuide } from '../../lib/install';
+import { useDragToClose } from '../../lib/dragToClose';
 import './install.css';
 
 /** Presentación de la app con el botón de instalarla. Solo en móvil y si no se ha abierto ya desde su icono. */
@@ -165,6 +166,7 @@ const GUIDES: Record<InstallGuide, { intro: string; steps: Step[] }> = {
 function GuideSheet({ guide, open, onClose }: { guide: InstallGuide; open: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const { intro, steps } = GUIDES[guide];
+  useDragToClose(ref);
 
   useEffect(() => {
     const d = ref.current;
@@ -184,11 +186,14 @@ function GuideSheet({ guide, open, onClose }: { guide: InstallGuide; open: boole
       }}
     >
       <div className="install-sheet-body">
-        <header className="row between">
-          <h2 id="install-guide-title">Añadir a pantalla de inicio</h2>
-          <button type="button" className="icon ghost" aria-label="Cerrar" onClick={onClose}>
-            <X size={22} />
-          </button>
+        <header className="install-sheet-head" data-grab>
+          <span className="grabber" aria-hidden="true" />
+          <div className="row between">
+            <h2 id="install-guide-title">Añadir a pantalla de inicio</h2>
+            <button type="button" className="icon ghost" aria-label="Cerrar" onClick={onClose}>
+              <X size={22} />
+            </button>
+          </div>
         </header>
         <p className="muted">{intro}</p>
         <ol className="install-steps">
