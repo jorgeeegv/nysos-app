@@ -1,10 +1,12 @@
-import { useState, type FormEvent } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useGarminAutoSync } from '../fitness/useGarminAutoSync';
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../../api/client';
 import { today } from '../../lib/money';
 import { keepUntilSynced } from '../fitness/garminQuery';
+import { GarminKeyForm } from '../settings/GarminCard';
+import { garminErrorText, useGarminStatus } from '../settings/garmin';
 
 const RANGE_DAYS = 30;
 const daysAgo = (n: number) => {
@@ -18,14 +20,9 @@ const fmtDateTime = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) : 'nunca';
 
 export function HealthPage() {
-  const qc = useQueryClient();
   useGarminAutoSync();
-  const status = useQuery({
-    queryKey: ['garmin-status'],
-    queryFn: async () => (await api.GET('/integrations/garmin')).data,
-    // While a sync runs (started on opening Fitness), poll until it finishes.
-    refetchInterval: (q) => (q.state.data?.syncing ? 3000 : false),
-  });
+  const status = useGarminStatus();
+  const [changingKey, setChangingKey] = useState(false);
 
   const connected = status.data?.connected ?? false;
   const synced = Boolean(status.data?.lastSyncAt);
@@ -45,17 +42,15 @@ export function HealthPage() {
   });
 
   if (status.isLoading) return <section className="stack" aria-busy="true" />;
-  if (!connected && status.data?.managedByDoppler)
+  // Sin red no se sabe si hay clave: no se pide otra.
+  if (!status.data) return <p className="card muted small">No disponible sin conexión.</p>;
+  if (!connected)
     return (
-      <section className="card stack">
-        <h2>Salud · Garmin</h2>
-        <p className="muted">
-          La clave de Garmin está en Doppler (<code>GARMIN_API_KEY</code>) pero aún no está asociada a tu usuario. Si tienes varios
-          usuarios, define <code>GARMIN_USER</code>; se aplica al reiniciar la API o al volver a abrir Fitness.
-        </p>
+      <section className="stack">
+        <h2>Conecta Garmin</h2>
+        <GarminKeyForm />
       </section>
     );
-  if (!connected) return <ConnectGarmin onConnected={() => qc.invalidateQueries({ queryKey: ['garmin-status'] })} />;
 
   const last = daily.data?.at(-1);
   const chart = daily.data?.map((d) => ({
@@ -76,12 +71,18 @@ export function HealthPage() {
         Última sincronización: {synced ? fmtDateTime(status.data!.lastSyncAt) : status.data?.syncing ? 'importando los últimos 30 días…' : 'pendiente'}
         {status.data?.nextSyncAt && !status.data.syncing && ` · Siguiente al abrir Fitness desde ${fmtDateTime(status.data.nextSyncAt)}`}
         {status.data?.keyExpiresAt && ` · La clave caduca el ${new Date(status.data.keyExpiresAt).toLocaleDateString('es-ES')}`}
-        {status.data?.managedByDoppler && ' · Clave gestionada en Doppler'}
       </p>
       {status.data?.lastError && !status.data.syncing && (
         <p role="alert" className="error">
-          {status.data.lastError}
+          {garminErrorText(status.data.lastError)}
         </p>
+      )}
+      {changingKey ? (
+        <GarminKeyForm replacing onDone={() => setChangingKey(false)} onCancel={() => setChangingKey(false)} />
+      ) : (
+        <button type="button" className="small" onClick={() => setChangingKey(true)}>
+          Cambiar clave de Garmin
+        </button>
       )}
 
       {last && (
@@ -141,55 +142,6 @@ export function HealthPage() {
         ))}
         {synced && activities.data?.length === 0 && <li className="muted">Sin actividades en los últimos 30 días</li>}
       </ul>
-    </section>
-  );
-}
-
-function ConnectGarmin({ onConnected }: { onConnected: () => void }) {
-  const [error, setError] = useState<string | null>(null);
-  const connect = useMutation({
-    mutationFn: async (body: { apiKey: string; keyExpiresOn: string | null }) => {
-      const { error } = await api.PUT('/integrations/garmin', { body });
-      if (error) throw new Error('error' in error ? String(error.error) : 'No se pudo conectar');
-    },
-    onSuccess: onConnected,
-    onError: (e) => setError(e.message),
-  });
-
-  function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    setError(null);
-    connect.mutate({ apiKey: String(form.get('apiKey')).trim(), keyExpiresOn: String(form.get('expires') || '') || null });
-  }
-
-  return (
-    <section className="stack">
-      <h2>Salud · Garmin</h2>
-      <form className="card stack" onSubmit={onSubmit}>
-        <h2>Conectar Garmin</h2>
-        <ol className="muted steps">
-          <li>En Garmin Connect web, abre la página Personal API Key y pulsa Create Key.</li>
-          <li>Elige la caducidad (hasta 1 año) y copia la clave: solo se muestra una vez.</li>
-          <li>Pégala aquí. Se valida con Garmin y se guarda cifrada en tu servidor.</li>
-        </ol>
-        <label className="field">
-          Clave personal de API
-          <input name="apiKey" type="password" autoComplete="off" spellCheck={false} required minLength={10} />
-        </label>
-        <label className="field">
-          Fecha de caducidad de la clave (opcional, para avisarte)
-          <input name="expires" type="date" />
-        </label>
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
-        <button className="primary" disabled={connect.isPending}>
-          {connect.isPending ? 'Validando con Garmin…' : 'Conectar'}
-        </button>
-      </form>
     </section>
   );
 }

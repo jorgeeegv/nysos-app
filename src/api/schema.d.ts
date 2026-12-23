@@ -2305,7 +2305,6 @@ export interface paths {
                             keyExpiresAt: string | null;
                             lastSyncAt: string | null;
                             lastError: string | null;
-                            managedByDoppler: boolean;
                             syncing: boolean;
                             nextSyncAt: string | null;
                         };
@@ -2341,7 +2340,6 @@ export interface paths {
                             keyExpiresAt: string | null;
                             lastSyncAt: string | null;
                             lastError: string | null;
-                            managedByDoppler: boolean;
                             syncing: boolean;
                             nextSyncAt: string | null;
                         };
@@ -2354,18 +2352,20 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            error: string;
+                            /** @enum {string} */
+                            error: "garmin_key_rejected" | "garmin_unavailable";
                         };
                     };
                 };
                 /** @description Default Response */
-                409: {
+                502: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": {
-                            error: string;
+                            /** @enum {string} */
+                            error: "garmin_key_rejected" | "garmin_unavailable";
                         };
                     };
                 };
@@ -2387,17 +2387,6 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
-                };
-                /** @description Default Response */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
                 };
             };
         };
