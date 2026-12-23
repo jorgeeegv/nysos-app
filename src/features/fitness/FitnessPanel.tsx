@@ -12,14 +12,14 @@ import { weekTag } from '../training/excel/notation';
 import { useGarminAutoSync } from './useGarminAutoSync';
 import { WellnessCard } from './WellnessCard';
 import { TodayHero } from './TodayHero';
-import { useGarminToday } from './garminToday';
+import { WATCH_NAME } from '../settings/watch';
+import { useWatchToday } from './watchToday';
 
 export function FitnessPanel() {
   const layout = useLayout();
   const routine = hasBlock(layout, 'fitness', 'rutina');
   const supps = hasBlock(layout, 'fitness', 'suplementos');
   const health = hasBlock(layout, 'fitness', 'salud');
-  useGarminAutoSync(health);
   const today = localIso();
   const store = useTrainingStore();
   const data = store.status === 'ready' ? store.data : null;
@@ -35,7 +35,8 @@ export function FitnessPanel() {
   const nextWeek = useMemo(() => (data && view ? weekSummary(data, view, addDaysIso(today, 7)) : null), [data, view, today]);
   const recent = useMemo(() => (data ? recentSessions(data, today, 4) : []), [data, today]);
   const stats = useMemo(() => (view ? blockStats(view) : null), [view]);
-  const garmin = useGarminToday(today, health);
+  const watch = useWatchToday(today, health);
+  useGarminAutoSync(health && !watch.loading && watch.brand === 'garmin');
 
   const todaySlot = sum?.slots.find((s) => s.date === today);
   const upcoming = [...(sum?.slots ?? []), ...(nextWeek?.slots ?? [])].filter((s) => s.date > today && s.day && s.week != null && s.status !== 'done').slice(0, 3);
@@ -79,7 +80,7 @@ export function FitnessPanel() {
         </section>
       )}
 
-      {health && <WellnessCard {...garmin} today={today} />}
+      {health && <WellnessCard {...watch} today={today} />}
 
       <nav className="fx-menu" aria-label="Fitness">
         {routine && (
@@ -90,7 +91,7 @@ export function FitnessPanel() {
           </>
         )}
         {supps && <MenuItem link={{ to: '/entreno/suplementos' }} icon={<Pill size={20} />} label="Suplementos" meta={sum ? `${takenToday.length}/${sum.supplements.length} hoy` : '—'} />}
-        {health && <MenuItem link={{ to: '/fitness/salud' }} icon={<HeartPulse size={20} />} label="Salud" meta={garmin.connected ? 'Garmin' : 'Conectar'} />}
+        {health && <MenuItem link={{ to: '/fitness/salud' }} icon={<HeartPulse size={20} />} label="Salud" meta={watch.connected ? WATCH_NAME[watch.brand] : 'Conectar'} />}
         {routine && <MenuItem link={{ to: '/entreno/ajustes' }} icon={<Settings2 size={20} />} label="Ajustes" meta="Horario" />}
       </nav>
 

@@ -21,7 +21,7 @@ import {
 } from './model';
 import { hasBlock, useLayout } from '../../lib/layout';
 import { applyScrollTarget, scrollToCard } from '../../lib/scrollTarget';
-import { useReadiness } from '../fitness/garminToday';
+import { useReadiness } from '../fitness/watchToday';
 import { ADVICE } from '../fitness/readiness';
 import { ReadinessSheet, ReadinessStrip } from '../fitness/ReadinessSheet';
 import { adjustLog, pendingText, restoreLog } from './adjust';
@@ -72,7 +72,7 @@ function SessionEditor({ view, week, day }: { view: BlockView; week: number; day
   const [explaining, setExplaining] = useState(false);
   const adjusted = done ? undefined : stored?.adjusted;
   const level = adjusted?.level ?? readiness?.level ?? 'plan';
-  // Ya aplicado, se puede deshacer aunque no haya conexión para leer Garmin.
+  // Ya aplicado, se puede deshacer aunque no haya conexión para leer el reloj.
   const shown = readiness ?? (adjusted ? { ...ADVICE[adjusted.level], signals: [] } : null);
 
   function toggleAdjust() {

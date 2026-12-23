@@ -3,35 +3,37 @@ import { Link } from '@tanstack/react-router';
 import { ChevronRight, RefreshCw, Smartphone, Watch } from 'lucide-react';
 import { Meter } from '../../ui/Meter';
 import { ago, dayLabel, fmtSleep, latestDay, sleepQuality, stressLabel, DEFAULT_STEP_GOAL } from '../fitness/wellness';
-import type { useGarminToday } from '../fitness/garminToday';
+import type { useWatchToday } from '../fitness/watchToday';
 import type { useAppleHealth } from '../health/data';
 import { RUN_SHORTCUT_URL, isIphone } from '../health/shortcut';
+import { WATCH_NAME } from '../settings/watch';
 import { healthSummary, type Reading } from '../health/summary';
 import { fmtDate } from '../training/dates';
 
-type Props = { today: string; garmin: ReturnType<typeof useGarminToday>; apple: ReturnType<typeof useAppleHealth>; icon: ReactNode };
+type Props = { today: string; watch: ReturnType<typeof useWatchToday>; apple: ReturnType<typeof useAppleHealth>; icon: ReactNode };
 
 const num = (n: number, digits = 0) => n.toLocaleString('es-ES', { maximumFractionDigits: digits });
 
-/** Salud del día juntando Garmin y Apple Salud. Sin ninguna fuente, ofrece conectarlas. */
-export function HealthCard({ today, garmin, apple, icon }: Props) {
-  if (garmin.loading || apple.loading) return <section className="card ov-health" aria-busy="true" aria-label="Salud" />;
-  if (!garmin.connected && !apple.connected)
+/** Salud del día juntando el reloj y Apple Salud. Sin ninguna fuente, ofrece conectarlas. */
+export function HealthCard({ today, watch, apple, icon }: Props) {
+  if (watch.loading || apple.loading) return <section className="card ov-health" aria-busy="true" aria-label="Salud" />;
+  if (!watch.connected && !apple.connected)
     return (
       <section className="card stack-sm" aria-labelledby="health-title">
         <h2 id="health-title">Conecta tu salud</h2>
         <p className="muted small">Sueño, pasos, pulso y peso aparecerán aquí cada día.</p>
-        <ConnectRow to="/fitness/salud" icon={<Watch size={18} />} label="Garmin" text="Desde tu cuenta de Garmin Connect." />
+        <ConnectRow to="/fitness/salud" icon={<Watch size={18} />} label="Reloj" text="Garmin o Xiaomi." />
         <ConnectRow to="/cuenta/salud" icon={<Smartphone size={18} />} label="Salud del iPhone" text="Con un Atajo que envía los datos a NySo’s." />
       </section>
     );
 
-  const s = healthSummary(garmin.rows, apple.rows, today);
+  const s = healthSummary(watch.rows, apple.rows, today);
   const when = (r: Reading | null) => (r ? dayLabel(r.day, today, fmtDate) : null);
-  const sleepRow = s.sleepSeconds?.source === 'garmin' ? garmin.rows.find((r) => r.day === s.sleepSeconds!.day) : undefined;
+  const sleepRow = s.sleepSeconds?.source === 'garmin' ? watch.rows.find((r) => r.day === s.sleepSeconds!.day) : undefined;
   const score = sleepRow?.sleepScore ?? null;
-  const goal = garmin.rows.find((r) => r.day === s.steps?.day)?.stepGoal ?? DEFAULT_STEP_GOAL;
-  const day = latestDay(garmin.rows, today);
+  const goal = watch.rows.find((r) => r.day === s.steps?.day)?.stepGoal ?? DEFAULT_STEP_GOAL;
+  // Body Battery y estrés son solo de Garmin: con otro reloj no se enseñan los antiguos.
+  const day = watch.brand === 'garmin' ? latestDay(watch.rows, today) : null;
   const battery = day?.bodyBatteryCurrent ?? day?.bodyBatteryHigh ?? null;
 
   const cells: { label: string; value: ReactNode; sub: ReactNode; meter?: number }[] = [
@@ -54,7 +56,7 @@ export function HealthCard({ today, garmin, apple, icon }: Props) {
   if (day?.stressAvg != null) cells.push({ label: 'Estrés', value: day.stressAvg, sub: [dayLabel(day.day, today, fmtDate), stressLabel(day.stressAvg)].join(' · ') });
 
   const updated = [
-    garmin.connected && `Garmin ${garmin.syncing ? 'sincronizando…' : garmin.lastSyncAt ? ago(garmin.lastSyncAt) : 'sin datos aún'}`,
+    watch.connected && `${WATCH_NAME[watch.brand]} ${watch.syncing ? 'sincronizando…' : watch.lastSyncAt ? ago(watch.lastSyncAt) : 'sin datos aún'}`,
     apple.connected && `iPhone ${apple.lastUsedAt ? ago(apple.lastUsedAt) : 'sin datos aún'}`,
   ].filter(Boolean);
 
@@ -67,8 +69,8 @@ export function HealthCard({ today, garmin, apple, icon }: Props) {
           </span>
           Salud
         </h2>
-        <Link to={garmin.connected ? '/fitness/salud' : '/cuenta/salud'} className="muted small ov-more">
-          {garmin.connected ? 'Ver detalle' : 'Conexión'}
+        <Link to={watch.connected ? '/fitness/salud' : '/cuenta/salud'} className="muted small ov-more">
+          {watch.connected ? 'Ver detalle' : 'Conexión'}
           <ChevronRight size={16} aria-hidden="true" />
         </Link>
       </div>

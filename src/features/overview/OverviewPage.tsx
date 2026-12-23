@@ -8,7 +8,7 @@ import { LinkTile, PageHead } from '../../ui/Tile';
 import { useBudget, usePending, useSummary } from '../finance/data';
 import { TodayHero } from '../fitness/TodayHero';
 import { useGarminAutoSync } from '../fitness/useGarminAutoSync';
-import { useGarminToday } from '../fitness/garminToday';
+import { useWatchToday } from '../fitness/watchToday';
 import { useGoals } from '../goals/data';
 import { estimate } from '../goals/estimate';
 import { useAppleHealth } from '../health/data';
@@ -76,12 +76,12 @@ export function OverviewPage() {
   );
 }
 
-/** Aparte para que Garmin y Salud solo se consulten si el bloque está activo. */
+/** Aparte para que el reloj y Salud solo se consulten si el bloque está activo. */
 function Health({ today }: { today: string }) {
-  useGarminAutoSync();
-  const garmin = useGarminToday(today, true);
+  const watch = useWatchToday(today, true);
+  useGarminAutoSync(!watch.loading && watch.brand === 'garmin');
   const apple = useAppleHealth(today, true);
-  return <HealthCard today={today} garmin={garmin} apple={apple} icon={<HeartPulse size={18} />} />;
+  return <HealthCard today={today} watch={watch} apple={apple} icon={<HeartPulse size={18} />} />;
 }
 
 function FinanceTile() {

@@ -7,7 +7,7 @@ import { weekTag } from '../training/excel/notation';
 import type { PlanDay } from '../training/excel/plan';
 import { dayTitle, pendingLogs, readinessChanges, startSession, weekSummary, type BlockView } from '../training/model';
 import { sessionKey, type TrainingData } from '../training/store';
-import { useReadiness } from './garminToday';
+import { useReadiness } from './watchToday';
 import { ADVICE } from './readiness';
 import { ReadinessSheet, ReadinessStrip } from './ReadinessSheet';
 
@@ -60,13 +60,13 @@ export function TodayHero({ data, today, health, view, slot, next, loading }: { 
   );
 }
 
-/** Cruza la noche y el día de Garmin con el entreno que toca hoy. Se aplica dentro de la sesión. */
+/** Cruza la noche y el día del reloj con el entreno que toca hoy. Se aplica dentro de la sesión. */
 function TodayReadiness({ data, today, enabled, view, week, day }: { data: TrainingData; today: string; enabled: boolean; view: BlockView; week: number; day: PlanDay }) {
-  const { ready, readiness } = useReadiness(today, enabled);
+  const { brand, ready, readiness } = useReadiness(today, enabled);
   const [open, setOpen] = useState(false);
   const applied = view.block.sessions[sessionKey(week, day.index)]?.adjusted;
   if (!ready) return null;
-  if (!readiness) return <p className="tile-sub">Sin datos de esta noche: sincroniza Garmin para ajustar el entreno.</p>;
+  if (!readiness) return <p className="tile-sub">Sin datos de esta noche: {brand === 'garmin' ? 'sincroniza Garmin' : 'ejecuta tu Atajo'} para ajustar el entreno.</p>;
   return (
     <>
       <ReadinessStrip level={applied?.level ?? readiness.level} applied={Boolean(applied)} onOpen={() => setOpen(true)} />

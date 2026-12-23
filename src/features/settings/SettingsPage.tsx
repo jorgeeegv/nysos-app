@@ -15,6 +15,7 @@ import { shareFile } from '../training/share';
 import { toast, useConfirm } from '../training/ui';
 import { AppleHealthLink } from '../health/AppleHealthLink';
 import { FinanceAlertsCard } from './FinanceAlertsCard';
+import { WatchCard } from './WatchCard';
 import { forgetReturnParam, googleMessage, takeReturnParam, useGoogleEnabled, useGoogleIdentity, useLinkGoogle, useUnlinkGoogle } from '../auth/google';
 import { GoogleLogo } from '../auth/GoogleLogo';
 import {
@@ -64,7 +65,12 @@ export function SettingsPage() {
       <AppearanceCard />
       <SectionsCard />
       {hasBlock(layout, 'fitness', 'rutina') && <TemplateCard />}
-      {hasBlock(layout, 'fitness', 'salud') && <AppleHealthLink />}
+      {hasBlock(layout, 'fitness', 'salud') && (
+        <>
+          <WatchCard />
+          <AppleHealthLink />
+        </>
+      )}
       {routeAllowed(layout, '/finanzas') && <FinanceAlertsCard />}
       {account.data?.isAdmin && <AccessRequestsCard />}
       <SecurityCard hasPassword={account.data?.hasPassword ?? true} />

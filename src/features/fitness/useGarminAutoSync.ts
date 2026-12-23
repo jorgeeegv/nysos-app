@@ -9,6 +9,7 @@ const MAX_TIMER_MS = 2 ** 31 - 1;
  * Garmin only syncs while Fitness is open and the app is visible. The API decides whether it is due
  * (last sync older than GARMIN_MIN_SYNC_HOURS, no sync running, no Garmin cooldown); here we only ask
  * when the screen mounts, when the app comes back to the foreground, and when the next window opens.
+ * `enabled` es false con otro reloj elegido.
  */
 export function useGarminAutoSync(enabled = true) {
   const qc = useQueryClient();
