@@ -26,13 +26,13 @@ describe('secciones', () => {
     expect(toggleSection(l, 'inicio', false).home).toBe('fitness');
   });
   it('menú, gesto y animación siguen el orden elegido', () => {
-    const roots = tabRoots(moveSection(only('finanzas', 'fitness'), 'fitness', -1));
+    const roots = tabRoots(moveSection(moveSection(only('finanzas', 'fitness'), 'fitness', -1), 'fitness', -1));
     expect(roots.map((r) => r[0])).toEqual(['/fitness', '/finanzas', '/cuenta']);
     expect(transitionTypes('/finanzas', '/entreno/plan', roots)).toEqual(['tab-back']);
     expect(swipeTarget('/entreno', { x0: 300, y0: 0, x1: 150, y1: 0, ms: 200, width: 390 }, roots)).toBe('/finanzas');
   });
   it('ignora secciones y bloques de una API más nueva', () => {
-    const [, objetivos, finanzas, fitness] = FULL_LAYOUT.sections;
+    const [objetivos, finanzas, , fitness] = FULL_LAYOUT.sections;
     const nueva = { id: 'futura', enabled: true, blocks: ['resumen'] };
     const l = { version: 1, home: 'futura', sections: [nueva, objetivos, finanzas, { ...fitness, blocks: ['rutina', 'futuro'] }] } as unknown as Layout;
     expect(knownLayout(l)).toEqual({ version: 1, home: 'objetivos', sections: [objetivos, finanzas, { ...fitness, blocks: ['rutina'] }] });

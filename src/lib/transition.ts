@@ -1,5 +1,5 @@
 /** Rutas raíz de cada pestaña del menú inferior con todas las secciones activas. El orden real sale de `tabRoots` (layout.ts). */
-export const TAB_ROOTS = [['/inicio'], ['/objetivos'], ['/finanzas'], ['/fitness', '/entreno'], ['/cuenta']] as const;
+export const TAB_ROOTS = [['/objetivos'], ['/finanzas'], ['/inicio'], ['/fitness', '/entreno'], ['/cuenta']] as const;
 
 const under = (path: string, root: string) => path === root || path.startsWith(`${root}/`);
 

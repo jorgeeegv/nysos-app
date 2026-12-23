@@ -16,9 +16,9 @@ export const TEMPLATE: Layout = {
   version: 1,
   home: 'inicio',
   sections: [
-    { id: 'inicio', enabled: true, blocks: [] },
     { id: 'objetivos', enabled: true, blocks: [] },
     { id: 'finanzas', enabled: true, blocks: ['simulador'] },
+    { id: 'inicio', enabled: true, blocks: [] },
     { id: 'fitness', enabled: true, blocks: ['rutina', 'suplementos', 'salud'] },
   ],
 };

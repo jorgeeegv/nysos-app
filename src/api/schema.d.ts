@@ -875,10 +875,10 @@ export interface paths {
                             /** @enum {number} */
                             version: 1;
                             /** @enum {string} */
-                            home: "inicio" | "objetivos" | "finanzas" | "fitness";
+                            home: "objetivos" | "finanzas" | "inicio" | "fitness";
                             sections: {
                                 /** @enum {string} */
-                                id: "inicio" | "objetivos" | "finanzas" | "fitness";
+                                id: "objetivos" | "finanzas" | "inicio" | "fitness";
                                 enabled: boolean;
                                 blocks: ("ingesta" | "simulador" | "rutina" | "suplementos" | "salud")[];
                             }[];
@@ -900,10 +900,10 @@ export interface paths {
                         /** @enum {number} */
                         version: 1;
                         /** @enum {string} */
-                        home: "inicio" | "objetivos" | "finanzas" | "fitness";
+                        home: "objetivos" | "finanzas" | "inicio" | "fitness";
                         sections: {
                             /** @enum {string} */
-                            id: "inicio" | "objetivos" | "finanzas" | "fitness";
+                            id: "objetivos" | "finanzas" | "inicio" | "fitness";
                             enabled: boolean;
                             blocks: ("ingesta" | "simulador" | "rutina" | "suplementos" | "salud")[];
                         }[];
@@ -921,10 +921,10 @@ export interface paths {
                             /** @enum {number} */
                             version: 1;
                             /** @enum {string} */
-                            home: "inicio" | "objetivos" | "finanzas" | "fitness";
+                            home: "objetivos" | "finanzas" | "inicio" | "fitness";
                             sections: {
                                 /** @enum {string} */
-                                id: "inicio" | "objetivos" | "finanzas" | "fitness";
+                                id: "objetivos" | "finanzas" | "inicio" | "fitness";
                                 enabled: boolean;
                                 blocks: ("ingesta" | "simulador" | "rutina" | "suplementos" | "salud")[];
                             }[];
