@@ -392,18 +392,26 @@ html:active-view-transition-type(pop) {
 @keyframes vt-pop-out { to { transform: translateX(100%); } }
 @keyframes vt-return { from { opacity: 0.5; transform: translateX(-28%); } }
 
+/* ───────── Modales que se cierran deslizando (src/lib/dragToClose.ts) ───────── */
+dialog { overscroll-behavior: contain; }
+dialog::backdrop { opacity: calc(1 - var(--drag, 0)); }
+dialog[data-settling]::backdrop { transition: opacity 0.24s var(--ease); }
+.grabber { display: block; flex: none; width: 36px; height: 5px; margin: 0 auto; border-radius: 99px; background: var(--border); }
+@media (min-width: 600px) and (pointer: fine) { .grabber { display: none; } }
+
 /* ───────── Flujo por pasos (stepper) ───────── */
 dialog.flow {
   width: 100%; max-width: 560px; height: 100dvh; max-height: 100dvh; margin: 0 auto; padding: 0; border: 0;
   background: var(--bg); color: var(--text);
 }
 dialog.flow[open] { display: flex; flex-direction: column; animation: flow-in 0.32s var(--ease); }
+dialog.flow:is([data-dragging], [data-settling]) { border-radius: 28px; }
 dialog.flow::backdrop { background: rgb(0 0 0 / 0.4); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 @keyframes flow-in { from { transform: translateY(24px); opacity: 0; } }
 @media (min-width: 600px) {
   dialog.flow { height: auto; max-height: 86dvh; margin: auto; border-radius: 28px; }
 }
-.flow-head { display: flex; flex-direction: column; gap: 14px; padding: calc(env(safe-area-inset-top) + 14px) 18px 6px; }
+.flow-head { display: flex; flex-direction: column; gap: 10px; padding: calc(env(safe-area-inset-top) + 8px) 18px 6px; }
 .flow-progress { display: flex; gap: 6px; }
 .flow-progress span { flex: 1; height: 4px; border-radius: 99px; background: var(--border); transition: background 0.3s var(--ease); }
 .flow-progress span.on { background: var(--text); }

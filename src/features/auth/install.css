@@ -30,7 +30,8 @@ dialog.install-sheet {
 dialog.install-sheet[open] { animation: install-up 0.34s var(--ease); }
 dialog.install-sheet::backdrop { background: rgb(0 0 0 / 0.45); }
 @keyframes install-up { from { transform: translateY(100%); } }
-.install-sheet-body { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px calc(env(safe-area-inset-bottom) + 18px); }
+.install-sheet-body { display: flex; flex-direction: column; gap: 14px; padding: 0 20px calc(env(safe-area-inset-bottom) + 18px); }
+.install-sheet-head { position: sticky; top: 0; z-index: 1; display: flex; flex-direction: column; gap: 6px; margin: 0 -20px; padding: 8px 20px 0; background: var(--bg); }
 .install-sheet-body h2 { font-size: 1.3rem; letter-spacing: -0.02em; }
 .install-steps { list-style: none; margin: 0; padding: 4px 16px; border-radius: 20px; background: var(--surface); border: 1px solid var(--hairline); }
 .install-steps li { display: flex; align-items: center; gap: 14px; padding: 12px 0; line-height: 1.35; }

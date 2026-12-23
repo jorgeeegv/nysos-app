@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
+import { useDragToClose } from '../lib/dragToClose';
 
 export type FlowStep = {
   /** Título grande del paso (también nombra el diálogo para lectores de pantalla). */
@@ -26,11 +27,12 @@ type Props = {
 
 /**
  * Flujo por pasos a pantalla completa sobre <dialog> nativo (foco atrapado, Escape y fondo inerte).
- * En móvil ocupa toda la pantalla; en escritorio es una tarjeta centrada.
+ * En móvil ocupa toda la pantalla; en escritorio es una tarjeta centrada. Se cierra deslizando hacia abajo.
  */
 export function Flow({ open, onClose, label, steps, finishLabel = 'Guardar', busy, error, onFinish }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [i, setI] = useState(0);
+  useDragToClose(ref);
 
   useEffect(() => {
     const d = ref.current;
@@ -64,7 +66,8 @@ export function Flow({ open, onClose, label, steps, finishLabel = 'Guardar', bus
             next();
           }}
         >
-          <header className="flow-head">
+          <header className="flow-head" data-grab>
+            <span className="grabber" aria-hidden="true" />
             <div className="row between">
               <span className="eyebrow">
                 {label} · {i + 1}/{steps.length}
