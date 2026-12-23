@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, onSessionExpired, refreshSession, setAccessToken } from '../../api/client';
-import { clearAccessStatus } from './google';
+import { clearAccessStatus, storeAccessStatus } from './google';
 
 type Status = 'loading' | 'anonymous' | 'authenticated';
 
@@ -23,7 +23,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (r === 'ok') clearAccessStatus();
       setStatus(r === 'unauthorized' ? 'anonymous' : 'authenticated');
     });
-    return onSessionExpired(() => {
+    return onSessionExpired((reason) => {
+      if (reason === 'blocked') storeAccessStatus('blocked');
       queryClient.clear();
       setStatus('anonymous');
     });
@@ -32,6 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     const { data, error, response } = await api.POST('/auth/login', { body: { email, password } });
     if (response.status === 429) return 'Demasiados intentos. Espera unos minutos o entra con Google.';
+    if (response.status === 403) return 'El administrador ha bloqueado esta cuenta';
     if (error || !data) return 'Email o contraseña incorrectos';
     setAccessToken(data.accessToken);
     clearAccessStatus();

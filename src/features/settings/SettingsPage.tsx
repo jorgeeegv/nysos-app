@@ -16,6 +16,7 @@ import { shareFile } from '../training/share';
 import { toast, useConfirm } from '../training/ui';
 import { AppleHealthLink } from '../health/AppleHealthLink';
 import { AccessRequestsCard } from './AccessRequestsCard';
+import { UsersCard } from './UsersCard';
 import { FinanceAlertsCard } from './FinanceAlertsCard';
 import { WatchCard } from './WatchCard';
 import { forgetReturnParam, googleMessage, takeReturnParam, useGoogleEnabled, useGoogleIdentity, useLinkGoogle, useUnlinkGoogle } from '../auth/google';
@@ -61,7 +62,12 @@ export function SettingsPage() {
       </header>
 
       {account.data ? <ProfileCard key={`${account.data.displayName}|${account.data.email}`} account={account.data} /> : account.isError && <p className="card muted small">No se pueden cargar tus datos sin conexión.</p>}
-      {account.data?.isAdmin && <AccessRequestsCard />}
+      {account.data?.isAdmin && (
+        <>
+          <AccessRequestsCard />
+          <UsersCard />
+        </>
+      )}
       <AppearanceCard />
       <SectionsCard />
       {hasBlock(layout, 'fitness', 'rutina') && <TemplateCard />}

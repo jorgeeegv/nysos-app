@@ -6,8 +6,8 @@ import { GoogleLogo } from './GoogleLogo';
 import { InstallCard } from './InstallCard';
 import './auth.css';
 
-/** Error de vuelta de Google que no es un estado de la cuenta (pending/rejected van a la espera de activación). */
-const returnError = returnCode && returnCode !== 'pending' && returnCode !== 'rejected' ? googleMessage(returnCode) : null;
+/** Error de vuelta de Google que no es un estado de la cuenta (pending/rejected/blocked tienen su pantalla). */
+const returnError = returnCode && returnCode !== 'pending' && returnCode !== 'rejected' && returnCode !== 'blocked' ? googleMessage(returnCode) : null;
 
 export function LoginPage() {
   const [status, setStatus] = useState<AccessStatus | null>(storedAccessStatus);
@@ -123,7 +123,8 @@ function SignIn() {
 /** Espera de activación: la cuenta de Google ha pedido acceso y el administrador aún no la ha aprobado (o la denegó). */
 function AccessWaitPage({ status, onBack }: { status: AccessStatus; onBack: () => void }) {
   const [checking, setChecking] = useState(false);
-  const rejected = status === 'rejected';
+  const blocked = status === 'blocked';
+  const rejected = status !== 'pending';
   return (
     <main className="auth" aria-labelledby="wait-title">
       <div className="auth-glow" aria-hidden="true" />
@@ -131,10 +132,12 @@ function AccessWaitPage({ status, onBack }: { status: AccessStatus; onBack: () =
         <span className={`auth-wait-icon${rejected ? ' rejected' : ''}`} aria-hidden="true">
           {rejected ? <ShieldX size={34} /> : <Hourglass size={34} />}
         </span>
-        <p className="eyebrow">{rejected ? 'Acceso denegado' : 'Pendiente de activación'}</p>
+        <p className="eyebrow">{blocked ? 'Cuenta bloqueada' : rejected ? 'Acceso denegado' : 'Pendiente de activación'}</p>
         <h1 id="wait-title">{rejected ? 'No puedes entrar con esta cuenta' : 'Tu solicitud está en revisión'}</h1>
         <p className="muted">
-          {rejected
+          {blocked
+            ? 'El administrador ha bloqueado esta cuenta. Si crees que es un error, contacta con él.'
+            : rejected
             ? 'El administrador ha denegado el acceso a esta cuenta de Google. Si crees que es un error, contacta con él.'
             : 'Hemos avisado al administrador. Cuando active tu cuenta podrás entrar con Google; no hace falta que vuelvas a pedirlo.'}
         </p>
