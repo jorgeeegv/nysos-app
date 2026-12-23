@@ -6,7 +6,7 @@ import { useAppleHealthStatus } from './data';
 /** Cuenta › Salud del iPhone: estado y acceso a la pantalla de conexión. */
 export function AppleHealthLink() {
   const { data, isError } = useAppleHealthStatus();
-  const text = isError ? 'Sin conexión' : !data?.configured ? 'Trae sueño, pasos, peso y pulso a NySo’s.' : data.lastUsedAt ? `Conectada · actualizada ${ago(data.lastUsedAt)}` : 'Falta ejecutar el Atajo por primera vez.';
+  const text = isError ? 'Sin conexión' : !data?.configured ? 'Trae sueño, pasos, peso y pulso a Cultus.' : data.lastUsedAt ? `Conectada · actualizada ${ago(data.lastUsedAt)}` : 'Falta ejecutar el Atajo por primera vez.';
   return (
     <>
       <h2>Salud del iPhone</h2>

@@ -30,7 +30,7 @@ function Brand() {
       <span className="auth-logo">
         <img src="/logo.svg" alt="" width="88" height="88" />
       </span>
-      <h1 id="auth-title">NySo’s</h1>
+      <h1 id="auth-title">Cultus</h1>
       <p className="auth-tagline">Tus objetivos, finanzas y entreno, en un solo sitio.</p>
     </header>
   );
@@ -143,7 +143,7 @@ function AccessWaitPage({ status, onBack }: { status: AccessStatus; onBack: () =
           <ol className="auth-steps">
             <li className="done">Solicitud enviada</li>
             <li className="current">El administrador la revisa</li>
-            <li>Entras en NySo’s</li>
+            <li>Entras en Cultus</li>
           </ol>
         )}
       </section>

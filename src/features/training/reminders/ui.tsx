@@ -28,8 +28,8 @@ export function ReminderTimeInput({ supplement: s }: { supplement: Supplement })
 
 const COPY: Record<PushState, { title: string; text: string }> = {
   unsupported: { title: 'Avisos no disponibles', text: 'Este navegador no admite notificaciones web.' },
-  'needs-install': { title: 'Instala la app para recibir avisos', text: 'En Safari: Compartir → “Añadir a pantalla de inicio”, y abre NySo’s desde el icono.' },
-  denied: { title: 'Notificaciones bloqueadas', text: 'Actívalas en Ajustes de iOS → Notificaciones → NySo’s.' },
+  'needs-install': { title: 'Instala la app para recibir avisos', text: 'En Safari: Compartir → “Añadir a pantalla de inicio”, y abre Cultus desde el icono.' },
+  denied: { title: 'Notificaciones bloqueadas', text: 'Actívalas en Ajustes de iOS → Notificaciones → Cultus.' },
   off: { title: 'Avisos de suplementos', text: 'Te avisamos a la hora que pongas; al pulsar el aviso marcas si lo has tomado.' },
   on: { title: 'Avisos activados', text: 'Recibirás un aviso diario a la hora de cada suplemento. Pulsa el aviso para marcarlo.' },
 };
@@ -175,7 +175,7 @@ function Diagnostics({ diag, state }: { diag: PushDiagnostics; state: PushState 
       </ul>
       {allOk && lastOk && (
         <p className="muted small">
-          Si Apple lo acepta y no lo ves: Ajustes › Notificaciones › NySo’s (Permitir, Pantalla bloqueada y Banners), y que ningún modo de Concentración lo silencie.
+          Si Apple lo acepta y no lo ves: Ajustes › Notificaciones › Cultus (Permitir, Pantalla bloqueada y Banners), y que ningún modo de Concentración lo silencie.
         </p>
       )}
     </details>
