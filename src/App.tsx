@@ -3,7 +3,7 @@ import { createRootRoute, createRoute, createRouter, Link, useNavigate, Outlet, 
 import { UserRound } from 'lucide-react';
 import { useAuth } from './features/auth/AuthContext';
 import { SettingsPage as AccountPage } from './features/settings/SettingsPage';
-import { useAccount } from './features/settings/account';
+import { useAccount, usePendingAccessCount } from './features/settings/account';
 import { Toaster } from './features/training/ui';
 import { setTheme } from './lib/theme';
 import { applyScrollTarget } from './lib/scrollTarget';
@@ -53,6 +53,7 @@ function useAccountTheme() {
 /** Menú flotante con efecto cristal, solo con iconos: el contenido hace scroll por debajo y al bajar encoge. */
 function TabBar({ path, ref }: { path: string; ref: RefObject<HTMLElement | null> }) {
   const avatar = useAvatar();
+  const pendingAccess = usePendingAccessCount();
   const layout = useLayout();
   const roots = tabRoots(layout);
   const tabs = [...activeSections(layout).map((s) => SECTION_INFO[s.id]), { to: '/cuenta', label: 'Cuenta', icon: UserRound } as const];
@@ -61,8 +62,13 @@ function TabBar({ path, ref }: { path: string; ref: RefObject<HTMLElement | null
       {tabs.map(({ to, label, icon: Icon }, i) => {
         const active = roots[i]!.some((m) => path === m || path.startsWith(`${m}/`));
         return (
-          <Link key={to} to={to} aria-label={label} aria-current={active ? 'page' : undefined}>
+          <Link key={to} to={to} aria-label={to === '/cuenta' && pendingAccess ? `${label}, ${pendingAccess} ${pendingAccess === 1 ? 'solicitud' : 'solicitudes'} de acceso` : label} aria-current={active ? 'page' : undefined}>
             {to === '/cuenta' && avatar ? <img className="tab-avatar" src={avatar} alt="" /> : <Icon size={25} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />}
+            {to === '/cuenta' && pendingAccess > 0 && (
+              <span className="tab-count" aria-hidden="true">
+                {pendingAccess > 9 ? '9+' : pendingAccess}
+              </span>
+            )}
           </Link>
         );
       })}

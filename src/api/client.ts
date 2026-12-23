@@ -15,9 +15,11 @@ let accessToken: string | null = null;
 export type RefreshResult = 'ok' | 'unauthorized' | 'offline';
 let refreshing: Promise<RefreshResult> | null = null;
 
-const expiredListeners = new Set<() => void>();
+/** blocked: el administrador ha bloqueado la cuenta. ended: cualquier otro motivo. */
+export type SessionEnd = 'blocked' | 'ended';
+const expiredListeners = new Set<(reason: SessionEnd) => void>();
 /** Avisa cuando el servidor da la sesión por terminada para volver al login. */
-export function onSessionExpired(fn: () => void) {
+export function onSessionExpired(fn: (reason: SessionEnd) => void) {
   expiredListeners.add(fn);
   return () => {
     expiredListeners.delete(fn);
@@ -36,7 +38,8 @@ export async function refreshSession(): Promise<RefreshResult> {
     .then(async (res): Promise<RefreshResult> => {
       if (res.status === 401) {
         setAccessToken(null);
-        expiredListeners.forEach((l) => l());
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        expiredListeners.forEach((l) => l(body?.error === 'blocked' ? 'blocked' : 'ended'));
         return 'unauthorized';
       }
       if (!res.ok) return 'offline';
