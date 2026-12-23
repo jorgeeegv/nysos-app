@@ -4,15 +4,14 @@ import { fmtDate } from '../training/dates';
 import { toast } from '../training/ui';
 import { GARMIN_KEY_URL, garminErrorText, useGarminStatus, useSaveGarminKey } from './garmin';
 
-/** Cuenta → Garmin: la clave guardada no se muestra nunca, solo se puede cambiar. */
-export function GarminCard() {
+/** La clave guardada no se muestra nunca, solo se puede cambiar. */
+export function GarminKey() {
   const status = useGarminStatus();
   const [changing, setChanging] = useState(false);
   const s = status.data;
 
   return (
     <>
-      <h2>Garmin</h2>
       {status.isPending && <p className="card muted small">Cargando…</p>}
       {!status.isPending && !s && <p className="card muted small">No disponible sin conexión.</p>}
       {s && (!s.connected || changing) && (

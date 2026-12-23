@@ -11,33 +11,30 @@ import { WEEKDAYS, WEEKDAYS_SHORT, addDaysIso, fmtDate, localIso } from '../trai
 import { weekTag } from '../training/excel/notation';
 import { useGarminAutoSync } from './useGarminAutoSync';
 import { WellnessCard } from './WellnessCard';
+import { WATCH_NAME, useWatchStatus } from '../settings/watch';
 import { keepUntilSynced } from './garminQuery';
 
-function useGarminToday(today: string) {
-  const status = useQuery({
-    queryKey: ['garmin-status'],
-    queryFn: async () => (await api.GET('/integrations/garmin')).data,
-    staleTime: 60_000,
-    refetchInterval: (q) => (q.state.data?.syncing ? 3000 : false),
-  });
+function useWatchToday(today: string) {
+  const { brand, connected, loading, syncing, lastSyncAt } = useWatchStatus();
+  useGarminAutoSync(!loading && brand === 'garmin');
   const range = { from: addDaysIso(today, -6), to: today };
   const daily = useQuery({
-    queryKey: ['training-daily', range, status.data?.lastSyncAt],
-    placeholderData: (prev, prevQuery) => keepUntilSynced(prev, prevQuery, ['training-daily', range, status.data?.lastSyncAt]),
-    enabled: Boolean(status.data?.lastSyncAt),
+    queryKey: ['training-daily', range, brand, lastSyncAt],
+    placeholderData: (prev, prevQuery) => keepUntilSynced(prev, prevQuery, ['training-daily', range, brand, lastSyncAt]),
+    enabled: Boolean(lastSyncAt),
     queryFn: async () => (await api.GET('/training/daily', { params: { query: range } })).data ?? [],
   });
   return {
-    connected: status.data?.connected ?? false,
-    loading: status.isLoading,
-    syncing: status.data?.syncing ?? false,
-    lastSyncAt: status.data?.lastSyncAt ?? null,
+    brand,
+    connected,
+    loading,
+    syncing,
+    lastSyncAt,
     rows: daily.data ?? [],
   };
 }
 
 export function FitnessPanel() {
-  useGarminAutoSync();
   const today = localIso();
   const store = useTrainingStore();
   const data = store.status === 'ready' ? store.data : null;
@@ -53,7 +50,7 @@ export function FitnessPanel() {
   const nextWeek = useMemo(() => (data && view ? weekSummary(data, view, addDaysIso(today, 7)) : null), [data, view, today]);
   const recent = useMemo(() => (data ? recentSessions(data, today, 4) : []), [data, today]);
   const stats = useMemo(() => (view ? blockStats(view) : null), [view]);
-  const garmin = useGarminToday(today);
+  const watch = useWatchToday(today);
 
   const todaySlot = sum?.slots.find((s) => s.date === today);
   const upcoming = [...(sum?.slots ?? []), ...(nextWeek?.slots ?? [])].filter((s) => s.date > today && s.day && s.week != null && s.status !== 'done').slice(0, 3);
@@ -90,14 +87,14 @@ export function FitnessPanel() {
         </section>
       )}
 
-      <WellnessCard {...garmin} today={today} />
+      <WellnessCard {...watch} today={today} />
 
       <nav className="fx-menu" aria-label="Fitness">
         <MenuItem link={{ to: '/entreno' }} icon={<CalendarDays size={20} />} label="Semana" meta={sum?.stats.planned ? `${sum.stats.done}/${sum.stats.planned} hechos` : "Sin entrenos"} />
         <MenuItem link={{ to: '/entreno/plan' }} icon={<ListChecks size={20} />} label="Plan" meta={stats ? `${stats.done}/${stats.total} del bloque` : 'Sin rutina'} />
         <MenuItem link={{ to: '/entreno/excel' }} icon={<SheetIcon size={20} />} label="Excel" meta="Ver y exportar" />
         <MenuItem link={{ to: '/entreno/suplementos' }} icon={<Pill size={20} />} label="Suplementos" meta={sum ? `${takenToday.length}/${sum.supplements.length} hoy` : '—'} />
-        <MenuItem link={{ to: '/fitness/salud' }} icon={<HeartPulse size={20} />} label="Salud" meta={garmin.connected ? 'Garmin' : 'Conectar'} />
+        <MenuItem link={{ to: '/fitness/salud' }} icon={<HeartPulse size={20} />} label="Salud" meta={watch.connected ? WATCH_NAME[watch.brand] : 'Conectar'} />
         <MenuItem link={{ to: '/entreno/ajustes' }} icon={<Settings2 size={20} />} label="Ajustes" meta="Horario" />
       </nav>
 

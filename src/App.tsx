@@ -95,7 +95,7 @@ function Shell() {
 function HealthRoute() {
   return (
     <section className="stack training">
-      <SubHeader back={{ to: '/fitness' }} backLabel="Fitness" eyebrow="Garmin" title="Salud" />
+      <SubHeader back={{ to: '/fitness' }} backLabel="Fitness" eyebrow="Tu reloj" title="Salud" />
       <HealthPage />
     </section>
   );

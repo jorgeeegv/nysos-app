@@ -11,7 +11,7 @@ import { fmtDate } from '../training/dates';
 import { shareFile } from '../training/share';
 import { toast, useConfirm } from '../training/ui';
 import { FinanceAlertsCard } from './FinanceAlertsCard';
-import { GarminCard } from './GarminCard';
+import { WatchCard } from './WatchCard';
 import { forgetReturnParam, googleMessage, takeReturnParam, useGoogleEnabled, useGoogleIdentity, useLinkGoogle, useUnlinkGoogle } from '../auth/google';
 import { GoogleLogo } from '../auth/GoogleLogo';
 import {
@@ -58,7 +58,7 @@ export function SettingsPage() {
       {account.data ? <ProfileCard key={`${account.data.displayName}|${account.data.email}`} account={account.data} /> : account.isError && <p className="card muted small">No se pueden cargar tus datos sin conexión.</p>}
       <AppearanceCard />
       <TemplateCard />
-      <GarminCard />
+      <WatchCard />
       <FinanceAlertsCard />
       {account.data?.isAdmin && <AccessRequestsCard />}
       <SecurityCard hasPassword={account.data?.hasPassword ?? true} />
