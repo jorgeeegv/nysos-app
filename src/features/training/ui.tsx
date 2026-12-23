@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useDragToClose } from '../../lib/dragToClose';
 
-/** Hoja inferior modal sobre <dialog> nativo (foco, Escape y fondo inerte gratis). */
+/** Hoja inferior modal sobre <dialog> nativo (foco, Escape y fondo inerte gratis). Se cierra deslizando hacia abajo. */
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
+  useDragToClose(ref);
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -24,7 +26,10 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     >
       {open && (
         <div className="sheet-body">
-          <h2>{title}</h2>
+          <header className="sheet-head" data-grab>
+            <span className="grabber" aria-hidden="true" />
+            <h2>{title}</h2>
+          </header>
           {children}
         </div>
       )}

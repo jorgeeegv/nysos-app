@@ -182,7 +182,9 @@ dialog.sheet {
   background: var(--surface); color: var(--text); max-height: 90dvh;
 }
 dialog.sheet::backdrop { background: rgb(0 0 0 / 0.4); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-.sheet-body { padding: 20px 16px calc(env(safe-area-inset-bottom) + 16px); display: flex; flex-direction: column; gap: 8px; }
+/* Fija arriba: en hojas largas siempre hay de dónde tirar. */
+.sheet-head { position: sticky; top: 0; z-index: 1; display: flex; flex-direction: column; gap: 10px; margin: 0 -16px; padding: 8px 16px 6px; background: var(--surface); }
+.sheet-body { padding: 0 16px calc(env(safe-area-inset-bottom) + 16px); display: flex; flex-direction: column; gap: 8px; }
 .sheet-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .toast-region { position: fixed; inset: auto 0 calc(var(--tab-clear) + 16px) 0; display: flex; justify-content: center; pointer-events: none; z-index: 20; }
 .toast { background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 0.9rem; max-width: 90vw; box-shadow: 0 6px 20px rgb(0 0 0 / 0.25); animation: toast-in 0.2s ease-out; }
