@@ -7,11 +7,12 @@ import { PageHead } from '../../ui/Tile';
 import { activeBlock, useTrainingStore } from '../training/store';
 import { blockStats, dayTitle, recentSessions, toggleIntake, viewOf, weekSummary, type BlockView, type RecentSession } from '../training/model';
 import { WEEKDAYS, WEEKDAYS_SHORT, addDaysIso, fmtDate, localIso } from '../training/dates';
+import { fmtMinutes } from '../training/timer';
 import { weekTag } from '../training/excel/notation';
 import { useGarminAutoSync } from './useGarminAutoSync';
 import { WellnessCard } from './WellnessCard';
 import { TodayHero } from './TodayHero';
-import { useGarminToday } from './useGarminToday';
+import { useGarminToday } from './garminToday';
 
 export function FitnessPanel() {
   const layout = useLayout();
@@ -45,7 +46,7 @@ export function FitnessPanel() {
     <section className="stack fitness">
       <PageHead eyebrow={fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })} title="Fitness" />
 
-      {routine && <TodayHero view={view} slot={todaySlot ?? null} next={sum?.next ?? null} loading={store.status === 'loading'} />}
+      {routine && <TodayHero data={data} today={today} health={health} view={view} slot={todaySlot ?? null} next={sum?.next ?? null} loading={store.status === 'loading'} />}
       {!routine && !supps && !health && <p className="card muted">Activa Rutina, Suplementos o Salud en Cuenta › Secciones.</p>}
 
       {/* Suplementos justo debajo del entreno de hoy: es lo que se marca a diario. */}
@@ -188,6 +189,7 @@ function RecentRow({ r }: { r: RecentSession }) {
           {weekTag(r.week)}
           {r.date && ` · ${WEEKDAYS[(new Date(`${r.date}T12:00`).getDay() + 6) % 7]}`}
           {r.sets > 0 && ` · ${r.sets} series · ${r.volume.toLocaleString('es-ES')} kg`}
+          {r.durationS != null && ` · ${fmtMinutes(r.durationS)}`}
         </small>
       </span>
       {r.active && <ChevronRight size={18} className="muted" aria-hidden="true" />}

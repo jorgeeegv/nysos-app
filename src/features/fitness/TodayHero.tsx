@@ -1,10 +1,18 @@
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from '@tanstack/react-router';
 import { Dumbbell, Moon } from 'lucide-react';
-import { dayTitle, weekSummary, type BlockView } from '../training/model';
+import { DaySummary } from '../training/DaySummary';
 import { weekTag } from '../training/excel/notation';
+import type { PlanDay } from '../training/excel/plan';
+import { dayTitle, pendingLogs, readinessChanges, startSession, weekSummary, type BlockView } from '../training/model';
+import { sessionKey, type TrainingData } from '../training/store';
+import { useReadiness } from './garminToday';
+import { ADVICE } from './readiness';
+import { ReadinessSheet, ReadinessStrip } from './ReadinessSheet';
 
 /** Entreno de hoy (o descanso). Lo comparten Inicio y Fitness. */
-export function TodayHero({ view, slot, next, loading }: { view: BlockView | null; slot: ReturnType<typeof weekSummary>['slots'][number] | null; next: ReturnType<typeof weekSummary>['next']; loading: boolean }) {
+export function TodayHero({ data, today, health, view, slot, next, loading }: { data: TrainingData | null; today: string; health: boolean; view: BlockView | null; slot: ReturnType<typeof weekSummary>['slots'][number] | null; next: ReturnType<typeof weekSummary>['next']; loading: boolean }) {
   if (loading) return <section className="card ink fx-hero" aria-busy="true" />;
   if (!view)
     return (
@@ -16,7 +24,7 @@ export function TodayHero({ view, slot, next, loading }: { view: BlockView | nul
     );
   if (slot?.day && slot.week != null) {
     const done = slot.status === 'done';
-    const sub = dayTitle(view.block, slot.day).replace(slot.day.label, '').replace(/^ · /, '');
+    const { week, day } = { week: slot.week, day: slot.day };
     return (
       <section className="card ink fx-hero" aria-label="Entreno de hoy">
         <div className="row between">
@@ -25,12 +33,10 @@ export function TodayHero({ view, slot, next, loading }: { view: BlockView | nul
             <Dumbbell size={18} />
           </span>
         </div>
-        <div className="fx-hero-title">{slot.day.label}</div>
-        <p className="tile-sub">
-          {sub ? `${sub} · ` : ''}
-          {slot.day.exercises.length} ejercicios
-        </p>
-        <Link className={`button block ${done ? '' : 'primary'}`} to="/entreno/sesion/$week/$day" params={{ week: String(slot.week), day: String(slot.day.index) }}>
+        <h2 className="fx-hero-title is-day">{dayTitle(view.block, day)}</h2>
+        <DaySummary day={day} week={week} />
+        {!done && data && <TodayReadiness data={data} today={today} enabled={health} view={view} week={slot.week} day={slot.day} />}
+        <Link onClick={slot.status ? undefined : () => startSession(view.block.id, week, day.index, today)} className={`button block ${done ? '' : 'primary'}`} to="/entreno/sesion/$week/$day" params={{ week: String(slot.week), day: String(slot.day.index) }}>
           {done ? 'Hecho · ver o editar' : slot.status === 'in_progress' ? 'Continuar entrenamiento' : 'Empezar entrenamiento'}
         </Link>
       </section>
@@ -51,5 +57,28 @@ export function TodayHero({ view, slot, next, loading }: { view: BlockView | nul
         </Link>
       )}
     </section>
+  );
+}
+
+/** Cruza la noche y el día de Garmin con el entreno que toca hoy. Se aplica dentro de la sesión. */
+function TodayReadiness({ data, today, enabled, view, week, day }: { data: TrainingData; today: string; enabled: boolean; view: BlockView; week: number; day: PlanDay }) {
+  const { ready, readiness } = useReadiness(today, enabled);
+  const [open, setOpen] = useState(false);
+  const applied = view.block.sessions[sessionKey(week, day.index)]?.adjusted;
+  if (!ready) return null;
+  if (!readiness) return <p className="tile-sub">Sin datos de esta noche: sincroniza Garmin para ajustar el entreno.</p>;
+  return (
+    <>
+      <ReadinessStrip level={applied?.level ?? readiness.level} applied={Boolean(applied)} onOpen={() => setOpen(true)} />
+      {/* En el body: dentro de la tarjeta oscura heredaría sus colores. */}
+      {createPortal(
+      <ReadinessSheet open={open} onClose={() => setOpen(false)} readiness={applied ? { ...readiness, ...ADVICE[applied.level] } : readiness} changes={open ? readinessChanges(day, pendingLogs(data, view, week, day), applied?.level ?? readiness.level, applied) : []}>
+        <Link className="button primary block" to="/entreno/sesion/$week/$day" params={{ week: String(week), day: String(day.index) }}>
+          {applied || readiness.level === 'plan' ? 'Ir al entreno' : 'Ir al entreno para aplicarlo'}
+        </Link>
+      </ReadinessSheet>,
+        document.body,
+      )}
+    </>
   );
 }

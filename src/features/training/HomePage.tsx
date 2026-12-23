@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router';
 import { useBlockView } from './TrainingLayout';
-import { blockStats, dayTitle, sessionStatus, subtitleOf, weekSummary } from './model';
+import { blockStats, dayTitle, sessionStatus, startSession, weekSummary } from './model';
+import { DaySummary } from './DaySummary';
 import { SubHeader } from '../../ui/Tile';
-import { WEEKDAYS, WEEKDAYS_SHORT, fmtDate, kg, localIso, splitName } from './dates';
+import { WEEKDAYS, WEEKDAYS_SHORT, fmtDate, kg, localIso } from './dates';
 import { weekTag } from './excel/notation';
 
 const STATUS_LABEL = { done: 'Hecho', in_progress: 'En curso' } as const;
@@ -139,22 +140,15 @@ function TodayCard({ week, dayIndex }: { week: number; dayIndex: number }) {
   const { view } = useBlockView();
   const day = view.plan.days.find((d) => d.index === dayIndex)!;
   const st = sessionStatus(view, week, day);
-  const sub = subtitleOf(view.block, day);
   return (
     <section className={`card hero ${st ? `is-${st}` : ''}`}>
       <div className="row between">
         <p className="eyebrow">Hoy toca · {weekTag(week)}</p>
         {st && <span className={`pill ${st}`}>{st === 'done' ? '✓ Hecho' : 'En curso'}</span>}
       </div>
-      <h2 className="hero-title">{day.label}</h2>
-      {sub && <p className="muted">{sub}</p>}
-      <ol className="hero-list">
-        {day.exercises.slice(0, 4).map((e) => (
-          <li key={e.row}>{splitName(e.name)[0]}</li>
-        ))}
-        {day.exercises.length > 4 && <li className="muted">+{day.exercises.length - 4} ejercicios más</li>}
-      </ol>
-      <Link className={`button ${st === 'done' ? '' : 'primary'}`} to="/entreno/sesion/$week/$day" params={{ week: String(week), day: String(dayIndex) }}>
+      <h2 className="hero-title">{dayTitle(view.block, day)}</h2>
+      <DaySummary day={day} week={week} />
+      <Link onClick={st ? undefined : () => startSession(view.block.id, week, dayIndex, localIso())} className={`button ${st === 'done' ? '' : 'primary'}`} to="/entreno/sesion/$week/$day" params={{ week: String(week), day: String(dayIndex) }}>
         {st === 'done' ? 'Ver o editar' : st === 'in_progress' ? 'Continuar entrenamiento' : 'Empezar entrenamiento'} →
       </Link>
     </section>

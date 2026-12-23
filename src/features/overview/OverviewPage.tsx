@@ -8,7 +8,7 @@ import { LinkTile, PageHead } from '../../ui/Tile';
 import { useBudget, usePending, useSummary } from '../finance/data';
 import { TodayHero } from '../fitness/TodayHero';
 import { useGarminAutoSync } from '../fitness/useGarminAutoSync';
-import { useGarminToday } from '../fitness/useGarminToday';
+import { useGarminToday } from '../fitness/garminToday';
 import { useGoals } from '../goals/data';
 import { estimate } from '../goals/estimate';
 import { useAppleHealth } from '../health/data';
@@ -64,7 +64,7 @@ export function OverviewPage() {
   return (
     <section className="stack fitness overview">
       <PageHead eyebrow={fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })} title={name ? `Hola, ${name}` : 'Inicio'} />
-      {routine && <TodayHero view={view} slot={week?.slots.find((s) => s.date === today) ?? null} next={week?.next ?? null} loading={store.status === 'loading'} />}
+      {routine && <TodayHero data={data} today={today} health={health} view={view} slot={week?.slots.find((s) => s.date === today) ?? null} next={week?.next ?? null} loading={store.status === 'loading'} />}
       {health && <Health today={today} />}
       {tiles.length > 0 && <div className="bento ov-tiles">{tiles}</div>}
       {!routine && !health && tiles.length === 0 && (

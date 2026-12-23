@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { ChevronRight, RefreshCw, Smartphone, Watch } from 'lucide-react';
 import { Meter } from '../../ui/Meter';
 import { ago, dayLabel, fmtSleep, latestDay, sleepQuality, stressLabel, DEFAULT_STEP_GOAL } from '../fitness/wellness';
-import type { useGarminToday } from '../fitness/useGarminToday';
+import type { useGarminToday } from '../fitness/garminToday';
 import type { useAppleHealth } from '../health/data';
 import { RUN_SHORTCUT_URL, isIphone } from '../health/shortcut';
 import { healthSummary, type Reading } from '../health/summary';

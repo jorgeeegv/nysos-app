@@ -6,6 +6,7 @@ import { SettingsPage as AccountPage } from './features/settings/SettingsPage';
 import { useAccount } from './features/settings/account';
 import { Toaster } from './features/training/ui';
 import { setTheme } from './lib/theme';
+import { applyScrollTarget } from './lib/scrollTarget';
 import { useAvatar } from './lib/avatar';
 import { transitionTypes } from './lib/transition';
 import { activeSections, currentLayout, hasBlock, homePath, routeAllowed, tabRoots, useLayout, useLayoutState } from './lib/layout';
@@ -74,11 +75,11 @@ function Shell() {
   useViewportReset();
   const path = useRouterState({ select: (s) => s.location.pathname });
   // resolvedLocation cambia dentro de la transición (location cambia antes): la captura de la pantalla
-  // saliente conserva su scroll y la entrante ya está arriba. Layout effect para que ocurra antes de pintar.
+  // saliente conserva su scroll y la entrante ya está arriba (o en su [data-scroll-target]). Layout effect para que ocurra antes de pintar.
   const shown = useRouterState({ select: (s) => s.resolvedLocation?.pathname });
   const scroller = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    scroller.current?.scrollTo({ top: 0 });
+    if (scroller.current) applyScrollTarget(scroller.current);
   }, [shown]);
   const tabbar = useRef<HTMLElement>(null);
   useCompactOnScroll(scroller, tabbar);
