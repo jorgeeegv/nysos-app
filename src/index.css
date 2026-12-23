@@ -44,7 +44,7 @@
 
   /* Menú inferior pegado al final, como la barra flotante nativa de iOS 26: invade la safe area y queda
      justo por encima del indicador de inicio (≈ 8 px de margen + 5 px de alto). iPhone 13: 34 − 14 = 20 px (7 px libres sobre el indicador); iPhone SE: 8 px. */
-  --tab-h: 66px;
+  --tab-h: 60px;
   --tab-bottom: max(calc(env(safe-area-inset-bottom) - 14px), 8px);
   --tab-clear: calc(var(--tab-bottom) + var(--tab-h));
 
@@ -329,19 +329,22 @@ input[type='date'], input[type='month'] { -webkit-appearance: none; appearance: 
   border-radius: 30px; background: var(--glass); border: 1px solid var(--glass-border);
   -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
   box-shadow: var(--shadow-float);
+  transform-origin: 50% 100%; transition: transform 0.42s var(--ease);
 }
+/* Mientras se baja (useCompactOnScroll). Con transform no hay reflujo y la animación va por la GPU. */
+.tabbar[data-compact] { transform: scale(0.74); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .tabbar { background: var(--surface); }
 }
 .tabbar a {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 0; min-width: 0;
-  border-radius: 24px; color: var(--muted); text-decoration: none; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.01em;
+  display: grid; place-items: center; min-height: 0; min-width: 0;
+  border-radius: 24px; color: var(--muted);
   transition: background 0.25s var(--ease), color 0.25s var(--ease), transform 0.15s var(--ease);
 }
 .tabbar a:active { transform: scale(0.94); }
 .tabbar a[aria-current='page'] { background: var(--tab-active-bg); color: var(--tab-active-fg); }
 .tabbar a[aria-current='page'] svg { color: var(--tab-active-icon); }
-.tab-avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+.tab-avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
 .tabbar a[aria-current='page'] .tab-avatar { box-shadow: 0 0 0 2px var(--accent); }
 /* Difuminado inferior para que el contenido “pase por debajo” del menú. */
 .shell::after {
@@ -432,6 +435,7 @@ dialog.flow::backdrop { background: rgb(0 0 0 / 0.4); -webkit-backdrop-filter: b
 .empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 
 @media (prefers-reduced-motion: reduce) {
+  .tabbar[data-compact] { transform: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   /* Sin desplazamientos: un fundido corto basta para no perder el contexto. */
   ::view-transition-old(screen), ::view-transition-new(screen) { animation: 0.15s ease both !important; }

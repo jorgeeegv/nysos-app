@@ -12,6 +12,7 @@ import { activeSections, currentLayout, hasBlock, homePath, routeAllowed, tabRoo
 import { SECTION_INFO } from './features/layout/sections';
 import { useLayoutSync } from './features/layout/useLayoutSync';
 import { Onboarding } from './features/onboarding/Onboarding';
+import { useCompactOnScroll } from './lib/useCompactOnScroll';
 import { ownsHorizontalGesture, swipeTarget } from './lib/swipe';
 import { LoginPage } from './features/auth/LoginPage';
 import { OverviewPage } from './features/overview/OverviewPage';
@@ -48,20 +49,19 @@ function useAccountTheme() {
   }, [theme]);
 }
 
-/** Menú flotante con efecto cristal: el contenido hace scroll por debajo. */
-function TabBar({ path }: { path: string }) {
+/** Menú flotante con efecto cristal, solo con iconos: el contenido hace scroll por debajo y al bajar encoge. */
+function TabBar({ path, ref }: { path: string; ref: RefObject<HTMLElement | null> }) {
   const avatar = useAvatar();
   const layout = useLayout();
   const roots = tabRoots(layout);
   const tabs = [...activeSections(layout).map((s) => SECTION_INFO[s.id]), { to: '/cuenta', label: 'Cuenta', icon: UserRound } as const];
   return (
-    <nav className="tabbar" aria-label="Secciones">
+    <nav ref={ref} className="tabbar" aria-label="Secciones">
       {tabs.map(({ to, label, icon: Icon }, i) => {
         const active = roots[i]!.some((m) => path === m || path.startsWith(`${m}/`));
         return (
-          <Link key={to} to={to} aria-current={active ? 'page' : undefined}>
-            {to === '/cuenta' && avatar ? <img className="tab-avatar" src={avatar} alt="" /> : <Icon size={22} strokeWidth={active ? 2.2 : 1.8} />}
-            {label}
+          <Link key={to} to={to} aria-label={label} aria-current={active ? 'page' : undefined}>
+            {to === '/cuenta' && avatar ? <img className="tab-avatar" src={avatar} alt="" /> : <Icon size={25} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />}
           </Link>
         );
       })}
@@ -80,6 +80,8 @@ function Shell() {
   useLayoutEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
   }, [shown]);
+  const tabbar = useRef<HTMLElement>(null);
+  useCompactOnScroll(scroller, tabbar);
   useTabSwipe(scroller, path);
   // El menú inferior se ve siempre: el documento no hace scroll, solo .scroller, así el menú no depende del viewport de iOS.
   return (
@@ -89,7 +91,7 @@ function Shell() {
           <Outlet />
         </main>
       </div>
-      <TabBar path={path} />
+      <TabBar path={path} ref={tabbar} />
       <Toaster />
     </div>
   );
