@@ -23,7 +23,7 @@ export function InstallCard() {
       <div className="install-top">
         <div className="install-copy">
           <h2 id="install-title">{installed ? 'Ya la tienes instalada' : 'Llévala siempre contigo'}</h2>
-          <p>{installed ? 'Abre NySo’s desde su icono en la pantalla de inicio.' : 'Se instala en segundos, sin pasar por ninguna tienda.'}</p>
+          <p>{installed ? 'Abre Cultus desde su icono en la pantalla de inicio.' : 'Se instala en segundos, sin pasar por ninguna tienda.'}</p>
         </div>
         <HomeScreenArt />
       </div>
@@ -48,7 +48,7 @@ export function InstallCard() {
   );
 }
 
-/** Pantalla de inicio en miniatura con el icono de NySo's entre huecos de otras apps. */
+/** Pantalla de inicio en miniatura con el icono de Cultus entre huecos de otras apps. */
 function HomeScreenArt() {
   return (
     <div className="install-art" aria-hidden="true">
@@ -66,7 +66,7 @@ const ADD: Step = {
     </>
   ),
 };
-const OPEN: Step = { icon: <img src="/logo.svg" alt="" />, text: <>Abre NySo’s desde su icono y entra con tu cuenta</> };
+const OPEN: Step = { icon: <img src="/logo.svg" alt="" />, text: <>Abre Cultus desde su icono y entra con tu cuenta</> };
 
 const GUIDES: Record<InstallGuide, { intro: string; steps: Step[] }> = {
   // https://support.apple.com/es-es/guide/iphone/iphea86e5236/ios

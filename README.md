@@ -1,6 +1,6 @@
 # nysos-app
 
-PWA de NySo's para iPhone y Android. Se instala con el botón del login: en Android abre el diálogo nativo; en iPhone muestra los pasos (Compartir → Añadir a pantalla de inicio), porque iOS no permite hacerlo desde una web.
+PWA de Cultus para iPhone y Android. Se instala con el botón del login: en Android abre el diálogo nativo; en iPhone muestra los pasos (Compartir → Añadir a pantalla de inicio), porque iOS no permite hacerlo desde una web.
 No caduca ni necesita Apple Developer Program: cada despliegue se actualiza solo vía service worker.
 
 Stack: React 19 · Vite 8 · vite-plugin-pwa (Workbox) · TanStack Router y Query · openapi-fetch · Recharts.

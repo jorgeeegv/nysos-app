@@ -15,7 +15,7 @@ export function FinanceAlertsCard() {
       <PushCard
         copy={{
           off: { title: 'Avisos de finanzas', text: 'Te avisamos cuando entre un gasto o ingreso desde el iPhone y cuando te acerques al tope del mes.' },
-          on: { title: 'Avisos activados', text: 'Este dispositivo recibe los avisos de NySo’s (finanzas y suplementos).' },
+          on: { title: 'Avisos activados', text: 'Este dispositivo recibe los avisos de Cultus (finanzas y suplementos).' },
         }}
       />
       <NotifyToggles />
@@ -80,7 +80,7 @@ function ShortcutCard() {
     <div className="card stack-sm">
       <strong>Registrar gastos solos con Atajos</strong>
       <p className="muted small">
-        Una automatización de Atajos envía cada pago a NySo’s. Entra como «por revisar» y te llega el aviso. Funciona con los pagos de Apple Pay (disparador «Transacción»)
+        Una automatización de Atajos envía cada pago a Cultus. Entra como «por revisar» y te llega el aviso. Funciona con los pagos de Apple Pay (disparador «Transacción»)
         y con las notificaciones de tu banco (disparador «Notificación», si tu iOS lo tiene).
       </p>
 

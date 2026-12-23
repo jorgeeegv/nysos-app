@@ -44,7 +44,7 @@ export function SettingsPage() {
   async function onLogout() {
     const ok = await confirm.ask(
       'Cerrar sesión',
-      'Saldrás de NySo’s en este dispositivo. Tus entrenos y el Excel se quedan guardados aquí y los verás al volver a entrar.',
+      'Saldrás de Cultus en este dispositivo. Tus entrenos y el Excel se quedan guardados aquí y los verás al volver a entrar.',
       'Cerrar sesión',
     );
     if (ok) await logout();
@@ -462,7 +462,7 @@ function GoogleCard() {
   if (!enabled.data) return null;
 
   async function onUnlink() {
-    const ok = await confirm.ask('Desvincular Google', 'Ya no podrás entrar con Google en NySo’s. Tu contraseña sigue funcionando.', 'Desvincular');
+    const ok = await confirm.ask('Desvincular Google', 'Ya no podrás entrar con Google en Cultus. Tu contraseña sigue funcionando.', 'Desvincular');
     if (!ok) return;
     unlink.mutate(undefined, { onSuccess: () => toast('Google desvinculado'), onError: () => toast('No se ha podido desvincular') });
   }
@@ -514,7 +514,7 @@ function AccessRequestsCard() {
 
   async function onDecide(r: AccessRequest, approve: boolean) {
     if (approve) {
-      const ok = await confirm.ask('Permitir acceso', `${r.email} tendrá su propia cuenta en NySo’s y podrá entrar${r.method === 'google' ? ' con Google' : ' con la contraseña que eligió'}.`, 'Permitir');
+      const ok = await confirm.ask('Permitir acceso', `${r.email} tendrá su propia cuenta en Cultus y podrá entrar${r.method === 'google' ? ' con Google' : ' con la contraseña que eligió'}.`, 'Permitir');
       if (!ok) return;
     }
     decide.mutate(

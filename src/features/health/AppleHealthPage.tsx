@@ -30,7 +30,7 @@ export function AppleHealthPage() {
     create.mutate(undefined, { onSuccess: (r) => setToken(r.token), onError: (e) => toast(e.message) });
   }
   async function onDisconnect() {
-    if (!(await confirm.ask('Desconectar Salud', 'Se anula el token y se borran de NySo’s los datos recibidos. En la app Salud no cambia nada.', 'Desconectar'))) return;
+    if (!(await confirm.ask('Desconectar Salud', 'Se anula el token y se borran de Cultus los datos recibidos. En la app Salud no cambia nada.', 'Desconectar'))) return;
     disconnect.mutate(undefined, { onSuccess: () => (setToken(null), toast('Salud desconectada')), onError: (e) => toast(e.message) });
   }
 
@@ -41,7 +41,7 @@ export function AppleHealthPage() {
       <section className="card stack-sm" aria-busy={status.isLoading}>
         <strong>{!s?.configured ? 'Sin conectar' : s.lastUsedAt ? `Conectada · actualizada ${ago(s.lastUsedAt)}` : 'Falta ejecutar el Atajo'}</strong>
         <p className="muted small">
-          Un Atajo lee sueño, pasos, peso y pulso en reposo de la app Salud y los envía a NySo’s. Solo se envía lo que añadas al Atajo.
+          Un Atajo lee sueño, pasos, peso y pulso en reposo de la app Salud y los envía a Cultus. Solo se envía lo que añadas al Atajo.
         </p>
         {status.isError && <p className="error small">No se ha podido consultar el estado. Revisa la conexión.</p>}
         {token && (
@@ -141,7 +141,7 @@ function Guide({ token, copy }: { token: string | null; copy: (text: string, wha
           En todas las fechas, pon <strong>Formato de fecha: ISO 8601</strong> y activa <strong>Incluir hora ISO 8601</strong>.
         </li>
         <li>
-          Ejecútalo con <strong>▶</strong> y acepta los permisos de Salud. Si va bien, responde «NySo’s ha guardado…»; si no, explica qué campo hay que corregir.
+          Ejecútalo con <strong>▶</strong> y acepta los permisos de Salud. Si va bien, responde «Cultus ha guardado…»; si no, explica qué campo hay que corregir.
         </li>
         <li>
           Para que se actualice solo: <strong>Automatización</strong> → <strong>+</strong> → <strong>App</strong>, elige una que abras a diario, marca <strong>Se abre</strong> y{' '}

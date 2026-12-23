@@ -13,8 +13,8 @@ export default defineConfig({
       manifest: {
         // Mismo valor que el id implícito (start_url): las instalaciones previas siguen siendo la misma app. Lo exige navigator.install().
         id: '/',
-        name: "NySo's",
-        short_name: "NySo's",
+        name: 'Cultus',
+        short_name: 'Cultus',
         description: 'Objetivos, finanzas y fitness personal',
         lang: 'es-ES',
         theme_color: '#0a0a0b',
