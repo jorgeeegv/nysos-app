@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Pencil } from 'lucide-react';
 import { useBlockView } from './TrainingLayout';
-import { blockStats, loggedText, scheduledDate, sessionShareText, sessionStatus, setWeekLog, subtitleOf, type BlockView } from './model';
+import { blockStats, dayTitle, loggedText, scheduledDate, sessionShareText, sessionStatus, setWeekLog, subtitleOf, type BlockView } from './model';
 import { fmtDate, localIso, splitName, weekdayOf } from './dates';
 import { fmtNum, parseLog, formatSets, weekTag } from './excel/notation';
 import type { PlanExercise } from './excel/plan';
@@ -20,7 +20,6 @@ export function PlanPage() {
   const [dayIndex, setDayIndex] = useState(() => (todayDay != null && plan.days.some((d) => d.index === todayDay) ? todayDay : (plan.days[0]?.index ?? 0)));
   const [editing, setEditing] = useState<Editing | null>(null);
   const day = plan.days.find((d) => d.index === dayIndex) ?? plan.days[0]!;
-  const sub = subtitleOf(block, day);
   const stats = blockStats(view);
 
   return (
@@ -49,8 +48,7 @@ export function PlanPage() {
             <p className="eyebrow">
               {day.exercises.length} ejercicios · {plan.weekNumbers.length} semanas
             </p>
-            <h2 className="plan-hero-title">{day.label}</h2>
-            {sub && <p className="plan-hero-sub">{sub}</p>}
+            <h2 className="plan-hero-title is-day">{dayTitle(block, day)}</h2>
           </div>
         </div>
         <div className="plan-weeks" style={{ ['--n' as string]: plan.weekNumbers.length }}>

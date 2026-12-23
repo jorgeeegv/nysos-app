@@ -1,10 +1,14 @@
-import { useState, type FormEvent } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useGarminAutoSync } from '../fitness/useGarminAutoSync';
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../../api/client';
 import { today } from '../../lib/money';
 import { keepUntilSynced } from '../fitness/garminQuery';
+import { GarminKeyForm } from '../settings/GarminCard';
+import { garminErrorText } from '../settings/garmin';
+import { WatchSetup } from '../settings/WatchCard';
+import { useWatchStatus } from '../settings/watch';
 
 const RANGE_DAYS = 30;
 const daysAgo = (n: number) => {
@@ -18,44 +22,38 @@ const fmtDateTime = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) : 'nunca';
 
 export function HealthPage() {
-  const qc = useQueryClient();
-  useGarminAutoSync();
-  const status = useQuery({
-    queryKey: ['garmin-status'],
-    queryFn: async () => (await api.GET('/integrations/garmin')).data,
-    // While a sync runs (started on opening Fitness), poll until it finishes.
-    refetchInterval: (q) => (q.state.data?.syncing ? 3000 : false),
-  });
+  const watch = useWatchStatus();
+  const { brand, connected, lastSyncAt, garmin } = watch;
+  useGarminAutoSync(!watch.loading && brand === 'garmin');
+  const [changingKey, setChangingKey] = useState(false);
 
-  const connected = status.data?.connected ?? false;
-  const synced = Boolean(status.data?.lastSyncAt);
+  const synced = Boolean(lastSyncAt);
   const range = { from: daysAgo(RANGE_DAYS - 1), to: today() };
 
   const daily = useQuery({
-    queryKey: ['training-daily', range, status.data?.lastSyncAt],
-    placeholderData: (prev, prevQuery) => keepUntilSynced(prev, prevQuery, ['training-daily', range, status.data?.lastSyncAt]),
+    queryKey: ['training-daily', range, brand, lastSyncAt],
+    placeholderData: (prev, prevQuery) => keepUntilSynced(prev, prevQuery, ['training-daily', range, brand, lastSyncAt]),
     enabled: synced,
     queryFn: async () => (await api.GET('/training/daily', { params: { query: range } })).data ?? [],
   });
   const activities = useQuery({
-    queryKey: ['training-activities', range, status.data?.lastSyncAt],
-    placeholderData: (prev, prevQuery) => keepUntilSynced(prev, prevQuery, ['training-activities', range, status.data?.lastSyncAt]),
+    queryKey: ['training-activities', range, brand, lastSyncAt],
+    placeholderData: (prev, prevQuery) => keepUntilSynced(prev, prevQuery, ['training-activities', range, brand, lastSyncAt]),
     enabled: synced,
     queryFn: async () => (await api.GET('/training/activities', { params: { query: range } })).data ?? [],
   });
 
-  if (status.isLoading) return <section className="stack" aria-busy="true" />;
-  if (!connected && status.data?.managedByDoppler)
+  if (watch.loading) return <section className="stack" aria-busy="true" />;
+  // Sin red no se sabe si hay clave: no se pide otra.
+  if (watch.offline) return <p className="card muted small">No disponible sin conexión.</p>;
+  // En Xiaomi la configuración sigue a la vista hasta que llegan datos: el token solo se enseña una vez.
+  if (!connected || (brand === 'xiaomi' && !synced))
     return (
-      <section className="card stack">
-        <h2>Salud · Garmin</h2>
-        <p className="muted">
-          La clave de Garmin está en Doppler (<code>GARMIN_API_KEY</code>) pero aún no está asociada a tu usuario. Si tienes varios
-          usuarios, define <code>GARMIN_USER</code>; se aplica al reiniciar la API o al volver a abrir Fitness.
-        </p>
+      <section className="stack">
+        <h2>Conecta tu reloj</h2>
+        <WatchSetup />
       </section>
     );
-  if (!connected) return <ConnectGarmin onConnected={() => qc.invalidateQueries({ queryKey: ['garmin-status'] })} />;
 
   const last = daily.data?.at(-1);
   const chart = daily.data?.map((d) => ({
@@ -67,50 +65,61 @@ export function HealthPage() {
 
   return (
     <section className="stack">
-      {status.data?.syncing && (
+      {garmin?.syncing && (
         <p className="muted" role="status">
           Sincronizando…
         </p>
       )}
       <p className="muted">
-        Última sincronización: {synced ? fmtDateTime(status.data!.lastSyncAt) : status.data?.syncing ? 'importando los últimos 30 días…' : 'pendiente'}
-        {status.data?.nextSyncAt && !status.data.syncing && ` · Siguiente al abrir Fitness desde ${fmtDateTime(status.data.nextSyncAt)}`}
-        {status.data?.keyExpiresAt && ` · La clave caduca el ${new Date(status.data.keyExpiresAt).toLocaleDateString('es-ES')}`}
-        {status.data?.managedByDoppler && ' · Clave gestionada en Doppler'}
+        {brand === 'garmin' ? 'Última sincronización' : 'Últimos datos del Xiaomi'}: {synced ? fmtDateTime(lastSyncAt) : garmin?.syncing ? 'importando los últimos 30 días…' : 'pendiente'}
+        {garmin?.nextSyncAt && !garmin.syncing && ` · Siguiente al abrir Fitness desde ${fmtDateTime(garmin.nextSyncAt)}`}
+        {garmin?.keyExpiresAt && ` · La clave caduca el ${new Date(garmin.keyExpiresAt).toLocaleDateString('es-ES')}`}
       </p>
-      {status.data?.lastError && !status.data.syncing && (
+      {garmin?.lastError && !garmin.syncing && (
         <p role="alert" className="error">
-          {status.data.lastError}
+          {garminErrorText(garmin.lastError)}
         </p>
+      )}
+      {brand === 'garmin' && changingKey && <GarminKeyForm replacing onDone={() => setChangingKey(false)} onCancel={() => setChangingKey(false)} />}
+      {brand === 'garmin' && !changingKey && (
+        <button type="button" className="small" onClick={() => setChangingKey(true)}>
+          Cambiar clave de Garmin
+        </button>
       )}
 
       {last && (
         <div className="kpis">
           <Kpi label="Pasos" value={last.steps?.toLocaleString('es-ES')} />
-          <Kpi label="FC en reposo" value={last.restingHr ? `${last.restingHr} ppm` : undefined} />
           <Kpi label="Sueño" value={last.sleepSeconds ? fmtDuration(last.sleepSeconds) : undefined} hint={last.sleepScore ? `puntuación ${last.sleepScore}` : undefined} />
-          <Kpi label="HRV nocturna" value={last.hrvLastNightAvg ? `${last.hrvLastNightAvg} ms` : undefined} />
-          <Kpi label="Body Battery" value={last.bodyBatteryHigh != null ? `${last.bodyBatteryLow ?? '–'} → ${last.bodyBatteryHigh}` : undefined} />
-          <Kpi label="Estrés medio" value={last.stressAvg != null ? String(last.stressAvg) : undefined} />
+          {brand === 'garmin' && (
+            <>
+              <Kpi label="FC en reposo" value={last.restingHr ? `${last.restingHr} ppm` : undefined} />
+              <Kpi label="HRV nocturna" value={last.hrvLastNightAvg ? `${last.hrvLastNightAvg} ms` : undefined} />
+              <Kpi label="Body Battery" value={last.bodyBatteryHigh != null ? `${last.bodyBatteryLow ?? '–'} → ${last.bodyBatteryHigh}` : undefined} />
+              <Kpi label="Estrés medio" value={last.stressAvg != null ? String(last.stressAvg) : undefined} />
+            </>
+          )}
         </div>
       )}
 
       {chart && chart.length > 1 && (
         <>
-          <div className="card chart" aria-label="FC en reposo y HRV, últimos 30 días">
-            <h2 className="chart-title">FC en reposo y HRV</h2>
-            <ResponsiveContainer width="100%" height={220}>
-              <LineChart data={chart} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                <CartesianGrid strokeOpacity={0.15} vertical={false} />
-                <XAxis dataKey="day" minTickGap={24} />
-                <YAxis width={36} domain={['auto', 'auto']} />
-                <Tooltip />
-                <Legend />
-                <Line type="monotone" dataKey="fcReposo" name="FC reposo (ppm)" stroke="var(--chart)" strokeWidth={2} dot={false} connectNulls />
-                <Line type="monotone" dataKey="hrv" name="HRV (ms)" stroke="var(--text-2)" strokeWidth={2} dot={false} connectNulls />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
+          {brand === 'garmin' && (
+            <div className="card chart" aria-label="FC en reposo y HRV, últimos 30 días">
+              <h2 className="chart-title">FC en reposo y HRV</h2>
+              <ResponsiveContainer width="100%" height={220}>
+                <LineChart data={chart} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+                  <CartesianGrid strokeOpacity={0.15} vertical={false} />
+                  <XAxis dataKey="day" minTickGap={24} />
+                  <YAxis width={36} domain={['auto', 'auto']} />
+                  <Tooltip />
+                  <Legend />
+                  <Line type="monotone" dataKey="fcReposo" name="FC reposo (ppm)" stroke="var(--chart)" strokeWidth={2} dot={false} connectNulls />
+                  <Line type="monotone" dataKey="hrv" name="HRV (ms)" stroke="var(--text-2)" strokeWidth={2} dot={false} connectNulls />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
           <div className="card chart" aria-label="Pasos diarios, últimos 30 días">
             <h2 className="chart-title">Pasos</h2>
             <ResponsiveContainer width="100%" height={180}>
@@ -126,70 +135,26 @@ export function HealthPage() {
         </>
       )}
 
-      <h2>Actividades</h2>
-      <ul className="list" aria-label="Actividades de los últimos 30 días">
-        {activities.data?.map((a) => (
-          <li key={a.id} className="row between">
-            <span>
-              <strong>{a.name ?? a.type}</strong>
-              <small>
-                {fmtDateTime(a.startedAt)} · {fmtDuration(a.durationS)} {a.distanceM ? `· ${fmtKm(a.distanceM)}` : ''}
-              </small>
-            </span>
-            {a.avgHr && <span className="muted">{a.avgHr} ppm</span>}
-          </li>
-        ))}
-        {synced && activities.data?.length === 0 && <li className="muted">Sin actividades en los últimos 30 días</li>}
-      </ul>
-    </section>
-  );
-}
-
-function ConnectGarmin({ onConnected }: { onConnected: () => void }) {
-  const [error, setError] = useState<string | null>(null);
-  const connect = useMutation({
-    mutationFn: async (body: { apiKey: string; keyExpiresOn: string | null }) => {
-      const { error } = await api.PUT('/integrations/garmin', { body });
-      if (error) throw new Error('error' in error ? String(error.error) : 'No se pudo conectar');
-    },
-    onSuccess: onConnected,
-    onError: (e) => setError(e.message),
-  });
-
-  function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    setError(null);
-    connect.mutate({ apiKey: String(form.get('apiKey')).trim(), keyExpiresOn: String(form.get('expires') || '') || null });
-  }
-
-  return (
-    <section className="stack">
-      <h2>Salud · Garmin</h2>
-      <form className="card stack" onSubmit={onSubmit}>
-        <h2>Conectar Garmin</h2>
-        <ol className="muted steps">
-          <li>En Garmin Connect web, abre la página Personal API Key y pulsa Create Key.</li>
-          <li>Elige la caducidad (hasta 1 año) y copia la clave: solo se muestra una vez.</li>
-          <li>Pégala aquí. Se valida con Garmin y se guarda cifrada en tu servidor.</li>
-        </ol>
-        <label className="field">
-          Clave personal de API
-          <input name="apiKey" type="password" autoComplete="off" spellCheck={false} required minLength={10} />
-        </label>
-        <label className="field">
-          Fecha de caducidad de la clave (opcional, para avisarte)
-          <input name="expires" type="date" />
-        </label>
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
-        <button className="primary" disabled={connect.isPending}>
-          {connect.isPending ? 'Validando con Garmin…' : 'Conectar'}
-        </button>
-      </form>
+      {/* El Atajo de Xiaomi no envía entrenos: solo se listan si los hay de antes. */}
+      {(brand === 'garmin' || Boolean(activities.data?.length)) && (
+        <>
+          <h2>Actividades</h2>
+          <ul className="list" aria-label="Actividades de los últimos 30 días">
+            {activities.data?.map((a) => (
+              <li key={a.id} className="row between">
+                <span>
+                  <strong>{a.name ?? a.type}</strong>
+                  <small>
+                    {fmtDateTime(a.startedAt)} · {fmtDuration(a.durationS)} {a.distanceM ? `· ${fmtKm(a.distanceM)}` : ''}
+                  </small>
+                </span>
+                {a.avgHr && <span className="muted">{a.avgHr} ppm</span>}
+              </li>
+            ))}
+            {synced && activities.data?.length === 0 && <li className="muted">Sin actividades en los últimos 30 días</li>}
+          </ul>
+        </>
+      )}
     </section>
   );
 }

@@ -18,6 +18,6 @@ describe('transitionTypes', () => {
   });
   it('no confunde prefijos', () => {
     expect(tabIndex('/finanzasx')).toBe(-1);
-    expect(tabIndex('/entreno')).toBe(2);
+    expect(tabIndex('/entreno')).toBe(3);
   });
 });

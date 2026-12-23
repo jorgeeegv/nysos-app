@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { hasBlock, useLayout } from '../../lib/layout';
 import { PushCard } from '../training/reminders/ui';
 import { ShortcutGuide } from './ShortcutGuide';
 import { toast, useConfirm } from '../training/ui';
@@ -18,7 +19,7 @@ export function FinanceAlertsCard() {
         }}
       />
       <NotifyToggles />
-      <ShortcutCard />
+      {hasBlock(useLayout(), 'finanzas', 'ingesta') && <ShortcutCard />}
     </>
   );
 }
@@ -80,7 +81,7 @@ function ShortcutCard() {
       <strong>Registrar gastos solos con Atajos</strong>
       <p className="muted small">
         Una automatización de Atajos envía cada pago a NySo’s. Entra como «por revisar» y te llega el aviso. Funciona con los pagos de Apple Pay (disparador «Transacción»)
-        y con las notificaciones de CaixaBank o Cobee (disparador «Notificación», si tu iOS lo tiene).
+        y con las notificaciones de tu banco (disparador «Notificación», si tu iOS lo tiene).
       </p>
 
       <label className="field">

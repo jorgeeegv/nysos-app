@@ -113,7 +113,7 @@ export function ExcelPage() {
         </button>
         <p className="muted small">
           {complete
-            ? 'Al compartir se abre el menú del sistema: elige WhatsApp y el chat de tu entrenador.'
+            ? 'Al compartir se abre el menú del sistema: elige WhatsApp y el chat al que quieras enviarlo.'
             : 'Aún faltan entrenos por registrar; puedes enviarlo igualmente.'}
         </p>
       </div>

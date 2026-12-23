@@ -104,8 +104,22 @@ export function SupplementsPage() {
   );
 }
 
+/** Los más habituales, para añadirlos con un toque. */
+const COMMON: [string, string][] = [
+  ['Creatina', '⚡'],
+  ['Proteína', '🥛'],
+  ['Omega 3', '🐟'],
+  ['Multivitamínico', '💊'],
+  ['Vitamina D', '☀️'],
+  ['Magnesio', '🌙'],
+];
+
+const addSupplement = (name: string, emoji = '💊') =>
+  update((d) => ({ ...d, supplements: [...d.supplements, { id: `s${Date.now().toString(36)}`, name, emoji, dose: '' }] }));
+
 export function SupplementsEditor({ supplements }: { supplements: Supplement[] }) {
   const [name, setName] = useState('');
+  const missing = COMMON.filter(([n]) => !supplements.some((s) => s.name.trim().toLowerCase() === n.toLowerCase()));
   return (
     <section className="card stack-sm" aria-labelledby="supp-edit">
       <h2 id="supp-edit">Tu lista</h2>
@@ -133,7 +147,7 @@ export function SupplementsEditor({ supplements }: { supplements: Supplement[] }
           e.preventDefault();
           const n = name.trim();
           if (!n) return;
-          update((d) => ({ ...d, supplements: [...d.supplements, { id: `s${Date.now().toString(36)}`, name: n, emoji: '💊', dose: '' }] }));
+          addSupplement(n);
           setName('');
         }}
       >
@@ -142,6 +156,15 @@ export function SupplementsEditor({ supplements }: { supplements: Supplement[] }
           <Plus size={20} />
         </button>
       </form>
+      {missing.length > 0 && (
+        <div className="chips" role="group" aria-label="Suplementos habituales">
+          {missing.map(([n, emoji]) => (
+            <button key={n} type="button" className="chip" onClick={() => addSupplement(n, emoji)}>
+              <span aria-hidden="true">{emoji}</span> {n}
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

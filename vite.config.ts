@@ -11,6 +11,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'logo.svg', 'apple-touch-icon.png'],
       manifest: {
+        // Mismo valor que el id implícito (start_url): las instalaciones previas siguen siendo la misma app. Lo exige navigator.install().
+        id: '/',
         name: "NySo's",
         short_name: "NySo's",
         description: 'Objetivos, finanzas y fitness personal',

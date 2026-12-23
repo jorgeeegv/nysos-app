@@ -73,6 +73,16 @@ export function useChangePassword() {
   });
 }
 
+/** Elimina la cuenta en el servidor. Los datos del dispositivo los borra quien llama. */
+export function useDeleteAccount() {
+  return useMutation({
+    mutationFn: async (body: { currentPassword?: string; confirmEmail?: string }) => {
+      const { error, response } = await api.DELETE('/account/', { body });
+      if (!response.ok) fail(error, response);
+    },
+  });
+}
+
 export function useSessions() {
   return useQuery({
     queryKey: sessionsKey,
