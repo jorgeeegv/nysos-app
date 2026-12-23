@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FULL_LAYOUT, TEMPLATE, moveSection, routeAllowed, tabRoots, toggleBlock, toggleSection } from './layout';
+import { FULL_LAYOUT, TEMPLATE, knownLayout, moveSection, routeAllowed, tabRoots, toggleBlock, toggleSection } from './layout';
+import type { Layout } from './layout';
 import { transitionTypes } from './transition';
 import { swipeTarget } from './swipe';
 
@@ -24,5 +25,13 @@ describe('secciones', () => {
     expect(roots.map((r) => r[0])).toEqual(['/fitness', '/finanzas', '/cuenta']);
     expect(transitionTypes('/finanzas', '/entreno/plan', roots)).toEqual(['tab-back']);
     expect(swipeTarget('/entreno', { x0: 300, y0: 0, x1: 150, y1: 0, ms: 200, width: 390 }, roots)).toBe('/finanzas');
+  });
+  it('ignora secciones y bloques de una API más nueva', () => {
+    const [objetivos, finanzas, fitness] = FULL_LAYOUT.sections;
+    const nueva = { id: 'inicio', enabled: true, blocks: ['resumen'] };
+    const l = { version: 1, home: 'inicio', sections: [nueva, objetivos, finanzas, { ...fitness, blocks: ['rutina', 'futuro'] }] } as unknown as Layout;
+    expect(knownLayout(l)).toEqual({ version: 1, home: 'objetivos', sections: [objetivos, finanzas, { ...fitness, blocks: ['rutina'] }] });
+    expect(knownLayout({ version: 1, home: 'inicio', sections: [nueva] } as unknown as Layout)).toBe(FULL_LAYOUT);
+    expect(knownLayout(FULL_LAYOUT)).toEqual(FULL_LAYOUT);
   });
 });

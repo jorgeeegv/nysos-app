@@ -28,6 +28,20 @@ export const FULL_LAYOUT: Layout = {
   sections: TEMPLATE.sections.map((s) => (s.id === 'finanzas' ? { ...s, blocks: ['ingesta', 'simulador'] } : s)),
 };
 
+/**
+ * Quita secciones y bloques que esta versión no conoce: con la app en caché, la API puede ir por delante.
+ * Si no queda ninguna activa, se enseña todo.
+ */
+export function knownLayout(l: Layout): Layout {
+  const sections = l.sections.flatMap((s) => {
+    const known = FULL_LAYOUT.sections.find((k) => k.id === s.id);
+    return known ? [{ ...s, blocks: s.blocks.filter((b) => known.blocks.includes(b)) }] : [];
+  });
+  const active = sections.filter((s) => s.enabled);
+  if (!active.length) return FULL_LAYOUT;
+  return { ...l, sections, home: active.some((s) => s.id === l.home) ? l.home : active[0]!.id };
+}
+
 const ROOTS: Record<SectionId, readonly string[]> = { objetivos: ['/objetivos'], finanzas: ['/finanzas'], fitness: ['/fitness', '/entreno'] };
 
 /** Rutas que dependen de un bloque; gana el prefijo más largo. El resto solo depende de su sección. */
@@ -95,7 +109,7 @@ function readCache(): State {
     const key = cacheKey();
     const raw = key && localStorage.getItem(key);
     const l = raw ? (JSON.parse(raw) as Layout) : null;
-    return l?.version === 1 && Array.isArray(l.sections) ? l : undefined;
+    return l?.version === 1 && Array.isArray(l.sections) ? knownLayout(l) : undefined;
   } catch {
     return undefined;
   }
@@ -110,7 +124,8 @@ onLocalUserChange(() => {
   emit();
 });
 
-export function setLayout(next: Layout | null, { cache = true } = {}) {
+export function setLayout(value: Layout | null, { cache = true } = {}) {
+  const next = value && knownLayout(value);
   state = next;
   if (cache && next) {
     try {
