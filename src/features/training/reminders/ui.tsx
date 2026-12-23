@@ -35,7 +35,7 @@ const COPY: Record<PushState, { title: string; text: string }> = {
 };
 
 /** Estado de las notificaciones en este dispositivo, con el botón para activarlas (debe ser un toque del usuario). */
-export function PushCard({ copy }: { copy?: Partial<Record<PushState, { title: string; text: string }>> } = {}) {
+export function PushCard({ copy, hideWhenOn }: { copy?: Partial<Record<PushState, { title: string; text: string }>>; hideWhenOn?: boolean } = {}) {
   const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
   const [diag, setDiag] = useState<PushDiagnostics | null>(null);
@@ -46,7 +46,7 @@ export function PushCard({ copy }: { copy?: Partial<Record<PushState, { title: s
     void pushState().then(setState);
     refreshDiag();
   }, []);
-  if (!state) return null;
+  if (!state || (hideWhenOn && state === 'on')) return null;
 
   const run = (fn: () => Promise<void>) => async () => {
     setBusy(true);
@@ -124,7 +124,7 @@ export function PushCard({ copy }: { copy?: Partial<Record<PushState, { title: s
           </button>
         </div>
       )}
-      {diag && state !== 'unsupported' && state !== 'needs-install' && <Diagnostics key={diag.devices.map((d) => d.lastAttemptAt).join() + diag.workerLastRunAt} diag={diag} state={state} />}
+      {diag && !hideWhenOn && state !== 'unsupported' && state !== 'needs-install' && <Diagnostics key={diag.devices.map((d) => d.lastAttemptAt).join() + diag.workerLastRunAt} diag={diag} state={state} />}
     </div>
   );
 }

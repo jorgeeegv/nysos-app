@@ -141,7 +141,7 @@ export type AccessRequest = {
   method: 'google' | 'password';
   email: string;
   userAgent: string | null;
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'pending' | 'approved' | 'rejected' | 'blocked';
   attempts: number;
   createdAt: string;
   lastAttemptAt: string;
@@ -149,13 +149,56 @@ export type AccessRequest = {
 };
 const accessKey = ['account', 'access-requests'] as const;
 
-/** Solicitudes de acceso pendientes (solo administrador). Se refresca al volver a la app. */
+/** Solicitudes de acceso, también las ya decididas (solo administrador). Se refresca al volver a la app y cada minuto. */
 export function useAccessRequests(enabled: boolean) {
   return useQuery({
     queryKey: accessKey,
     enabled,
     queryFn: async (): Promise<AccessRequest[]> => {
-      const { data, error, response } = await api.GET('/account/access-requests/', { params: { query: { status: 'pending' } } });
+      const { data, error, response } = await api.GET('/account/access-requests/', { params: { query: { status: 'all' } } });
+      if (!data) return fail(error, response);
+      return data;
+    },
+    refetchOnWindowFocus: true,
+    refetchInterval: 60_000,
+  });
+}
+
+/** Cuántas solicitudes esperan decisión; 0 si no eres el administrador. */
+export function usePendingAccessCount(): number {
+  const isAdmin = useAccount().data?.isAdmin ?? false;
+  const requests = useAccessRequests(isAdmin);
+  return isAdmin ? (requests.data?.filter((r) => r.status === 'pending').length ?? 0) : 0;
+}
+
+export type AccessAction = 'approve' | 'reject' | 'block' | 'unblock';
+const STATUS_AFTER: Record<AccessAction, AccessRequest['status']> = { approve: 'approved', reject: 'rejected', block: 'blocked', unblock: 'pending' };
+
+export function useDecideAccess() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, action }: { id: string; action: AccessAction }) => {
+      const { error, response } = await api.POST(`/account/access-requests/{id}/${action}`, { params: { path: { id } } });
+      if (!response.ok) fail(error, response);
+    },
+    onSuccess: (_data, { id, action }) => {
+      qc.setQueryData<AccessRequest[]>(accessKey, (list) => list?.map((r) => (r.id === id ? { ...r, status: STATUS_AFTER[action] } : r)));
+      if (action === 'approve') return qc.invalidateQueries({ queryKey: usersKey });
+    },
+    // Otro dispositivo pudo decidirla antes: la lista del servidor manda.
+    onError: () => qc.invalidateQueries({ queryKey: accessKey }),
+  });
+}
+
+export type ManagedUser = { id: string; email: string; displayName: string | null; createdAt: string; blockedAt: string | null; lastSeenAt: string | null };
+const usersKey = ['account', 'users'] as const;
+
+/** Usuarios con acceso, sin el administrador (solo él puede pedirlos). */
+export function useManagedUsers() {
+  return useQuery({
+    queryKey: usersKey,
+    queryFn: async (): Promise<ManagedUser[]> => {
+      const { data, error, response } = await api.GET('/account/users/');
       if (!data) return fail(error, response);
       return data;
     },
@@ -163,16 +206,17 @@ export function useAccessRequests(enabled: boolean) {
   });
 }
 
-export function useDecideAccess() {
+export type UserAction = 'block' | 'unblock' | 'delete';
+export function useManageUser() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, approve }: { id: string; approve: boolean }) => {
+    mutationFn: async ({ id, action }: { id: string; action: UserAction }) => {
       const params = { path: { id } };
-      const { error, response } = approve
-        ? await api.POST('/account/access-requests/{id}/approve', { params })
-        : await api.POST('/account/access-requests/{id}/reject', { params });
+      const { error, response } =
+        action === 'delete' ? await api.DELETE('/account/users/{id}', { params }) : await api.POST(`/account/users/{id}/${action}`, { params });
       if (!response.ok) fail(error, response);
     },
-    onSuccess: (_data, { id }) => qc.setQueryData<AccessRequest[]>(accessKey, (list) => list?.filter((r) => r.id !== id)),
+    // Eliminar a un bloqueado deja su solicitud bloqueada: cambian las dos listas.
+    onSettled: () => Promise.all([qc.invalidateQueries({ queryKey: usersKey }), qc.invalidateQueries({ queryKey: accessKey })]),
   });
 }

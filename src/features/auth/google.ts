@@ -16,6 +16,7 @@ const MESSAGES: Record<string, string> = {
   in_use: 'Esa cuenta de Google ya está vinculada a otro usuario.',
   pending: 'Solicitud de acceso enviada. Podrás entrar cuando el administrador la apruebe.',
   rejected: 'El administrador ha denegado el acceso a esta cuenta.',
+  blocked: 'El administrador ha bloqueado esta cuenta.',
 };
 export const googleMessage = (code: string) => MESSAGES[code] ?? MESSAGES.google!;
 
@@ -93,15 +94,17 @@ export function useUnlinkGoogle() {
 
 
 /**
- * Estado de una cuenta de Google sin usuario (?auth_error=google_pending|google_rejected). Se recuerda en el
+ * Estado de una cuenta de Google sin usuario (?auth_error=google_pending|google_rejected) o de un usuario bloqueado. Se recuerda en el
  * dispositivo para que la PWA reabra en la espera de activación y se borra al entrar o al «Usar otra cuenta».
  */
-export type AccessStatus = 'pending' | 'rejected';
+export type AccessStatus = 'pending' | 'rejected' | 'blocked';
+const isAccessStatus = (v: string | null): v is AccessStatus => v === 'pending' || v === 'rejected' || v === 'blocked';
 const ACCESS_KEY = 'nysos/access-status';
 export const returnCode = takeReturnParam('auth_error')?.replace(/^google_/, '') ?? null;
-if (returnCode === 'pending' || returnCode === 'rejected') localStorage.setItem(ACCESS_KEY, returnCode);
+export const storeAccessStatus = (status: AccessStatus) => localStorage.setItem(ACCESS_KEY, status);
+if (isAccessStatus(returnCode)) storeAccessStatus(returnCode);
 export function storedAccessStatus(): AccessStatus | null {
   const v = localStorage.getItem(ACCESS_KEY);
-  return v === 'pending' || v === 'rejected' ? v : null;
+  return isAccessStatus(v) ? v : null;
 }
 export const clearAccessStatus = () => localStorage.removeItem(ACCESS_KEY);
