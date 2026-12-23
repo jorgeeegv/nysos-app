@@ -1,0 +1,17 @@
+/* Primer uso: pantalla completa sin menú, acción principal al alcance del pulgar. */
+.onboarding {
+  height: 100%; min-height: 100dvh; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px;
+  padding: calc(env(safe-area-inset-top) + 40px) 20px calc(env(safe-area-inset-bottom) + 20px);
+}
+.ob-options { display: flex; flex-direction: column; gap: 10px; }
+button.ob-option {
+  display: flex; align-items: center; justify-content: flex-start; gap: 14px; width: 100%; padding: 16px; border-radius: 20px; text-align: left;
+  background: var(--surface); border: 1.5px solid var(--border); color: var(--text); font-weight: 400;
+}
+button.ob-option[aria-pressed='true'] { border-color: var(--text); background: var(--accent-soft); }
+.ob-option strong { display: block; font-size: 1.05rem; }
+.ob-option small { display: block; color: var(--muted); font-size: 0.86rem; line-height: 1.35; }
+.ob-check { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--border); }
+[aria-pressed='true'] > .ob-check { background: var(--text); border-color: var(--text); color: var(--bg); }
+.ob-foot { margin-top: auto; }
+.ob-foot > button { width: 100%; min-height: 54px; }

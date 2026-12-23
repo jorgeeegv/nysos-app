@@ -6,7 +6,7 @@ const s = (x0: number, x1: number, dy = 0, ms = 250) => ({ x0, y0: 300, x1, y1: 
 describe('swipeTarget', () => {
   it('izquierda va a la siguiente pestaña y derecha a la anterior', () => {
     expect(swipeTarget('/objetivos', s(300, 150))).toBe('/finanzas');
-    expect(swipeTarget('/fitness', s(100, 260))).toBe('/finanzas');
+    expect(swipeTarget('/fitness', s(100, 260))).toBe('/inicio');
     expect(swipeTarget('/entreno/plan', s(300, 150))).toBe('/cuenta');
   });
   it('no da la vuelta en los extremos', () => {
