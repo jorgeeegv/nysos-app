@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import { get, set } from 'idb-keyval';
+import { claimKey, getLocalUser, onLocalUserChange } from '../../lib/localUser';
 import type { CellEdits } from './excel/xlsx';
 
 /**
- * Datos de Entreno guardados solo en este dispositivo (IndexedDB), sin pasar por la API.
+ * Datos de Entreno guardados solo en este dispositivo (IndexedDB), sin pasar por la API y separados por usuario.
  * El Excel del entrenador es la fuente de verdad: se guarda el original y las celdas cambiadas,
  * y lo registrado se escribe en su columna "Pesos - Repeticiones - @".
  */
@@ -68,28 +69,44 @@ let state: State = { status: 'loading' };
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 let saving: Promise<unknown> = Promise.resolve();
+/** Clave de IndexedDB del usuario cargado. */
+let dataKey = KEY;
 
+/** Carga los datos del usuario actual. Si cambia mientras tanto, manda la última carga. */
 async function load() {
+  const userId = getLocalUser();
+  const stale = () => userId !== getLocalUser();
+  state = { status: 'loading' };
+  emit();
   try {
-    const stored = await get<TrainingData>(KEY);
+    await saving;
+    const key = await claimKey(KEY, userId);
+    const stored = await get<TrainingData>(key);
+    if (stale()) return;
+    dataKey = key;
     state = { status: 'ready', data: stored?.version === 1 ? { ...empty(), ...stored } : empty() };
     // Pide al navegador que no borre estos datos por falta de espacio (Safari los purga si no).
     void navigator.storage?.persist?.().catch(() => {});
   } catch {
+    if (stale()) return;
     state = { status: 'error', message: 'No se puede abrir el almacenamiento del navegador (¿modo privado?).' };
   }
   emit();
 }
 
-if (typeof indexedDB !== 'undefined') void load();
+if (typeof indexedDB !== 'undefined') {
+  void load();
+  onLocalUserChange(() => void load());
+}
 
 /** Aplica un cambio y lo guarda en IndexedDB (las escrituras se encadenan en orden). */
 export function update(fn: (d: TrainingData) => TrainingData) {
   if (state.status !== 'ready') return;
   const data = fn(state.data);
+  const key = dataKey;
   state = { status: 'ready', data };
   emit();
-  saving = saving.then(() => set(KEY, data)).catch(() => alert('No se ha podido guardar en el dispositivo (¿almacenamiento lleno?).'));
+  saving = saving.then(() => set(key, data)).catch(() => alert('No se ha podido guardar en el dispositivo (¿almacenamiento lleno?).'));
 }
 
 export function updateBlock(id: string, fn: (b: StoredBlock) => StoredBlock) {
