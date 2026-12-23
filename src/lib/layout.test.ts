@@ -4,7 +4,7 @@ import type { Layout } from './layout';
 import { transitionTypes } from './transition';
 import { swipeTarget } from './swipe';
 
-const only = (...ids: string[]) => ['objetivos', 'finanzas', 'fitness'].filter((id) => !ids.includes(id)).reduce((l, id) => toggleSection(l, id as 'fitness', false), FULL_LAYOUT);
+const only = (...ids: string[]) => ['objetivos', 'finanzas', 'fitness'].filter((id) => !ids.includes(id)).reduce((l, id) => toggleSection(l, id as 'fitness', false), toggleSection(FULL_LAYOUT, 'inicio', false));
 
 describe('secciones', () => {
   it('oculta rutas de secciones y bloques desactivados, pero nunca Cuenta', () => {
@@ -20,6 +20,11 @@ describe('secciones', () => {
     expect(l.home).toBe('finanzas');
     expect(toggleSection(l, 'finanzas', false)).toBe(l);
   });
+  it('Inicio se puede quitar, pero no quedarse sola', () => {
+    const l = toggleSection(only('fitness'), 'inicio', true);
+    expect(toggleSection(l, 'fitness', false)).toBe(l);
+    expect(toggleSection(l, 'inicio', false).home).toBe('fitness');
+  });
   it('menú, gesto y animación siguen el orden elegido', () => {
     const roots = tabRoots(moveSection(only('finanzas', 'fitness'), 'fitness', -1));
     expect(roots.map((r) => r[0])).toEqual(['/fitness', '/finanzas', '/cuenta']);
@@ -27,11 +32,11 @@ describe('secciones', () => {
     expect(swipeTarget('/entreno', { x0: 300, y0: 0, x1: 150, y1: 0, ms: 200, width: 390 }, roots)).toBe('/finanzas');
   });
   it('ignora secciones y bloques de una API más nueva', () => {
-    const [objetivos, finanzas, fitness] = FULL_LAYOUT.sections;
-    const nueva = { id: 'inicio', enabled: true, blocks: ['resumen'] };
-    const l = { version: 1, home: 'inicio', sections: [nueva, objetivos, finanzas, { ...fitness, blocks: ['rutina', 'futuro'] }] } as unknown as Layout;
+    const [, objetivos, finanzas, fitness] = FULL_LAYOUT.sections;
+    const nueva = { id: 'futura', enabled: true, blocks: ['resumen'] };
+    const l = { version: 1, home: 'futura', sections: [nueva, objetivos, finanzas, { ...fitness, blocks: ['rutina', 'futuro'] }] } as unknown as Layout;
     expect(knownLayout(l)).toEqual({ version: 1, home: 'objetivos', sections: [objetivos, finanzas, { ...fitness, blocks: ['rutina'] }] });
-    expect(knownLayout({ version: 1, home: 'inicio', sections: [nueva] } as unknown as Layout)).toBe(FULL_LAYOUT);
+    expect(knownLayout({ version: 1, home: 'futura', sections: [nueva] } as unknown as Layout)).toBe(FULL_LAYOUT);
     expect(knownLayout(FULL_LAYOUT)).toEqual(FULL_LAYOUT);
   });
 });

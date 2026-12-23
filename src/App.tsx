@@ -14,6 +14,8 @@ import { useLayoutSync } from './features/layout/useLayoutSync';
 import { Onboarding } from './features/onboarding/Onboarding';
 import { ownsHorizontalGesture, swipeTarget } from './lib/swipe';
 import { LoginPage } from './features/auth/LoginPage';
+import { OverviewPage } from './features/overview/OverviewPage';
+import { AppleHealthPage } from './features/health/AppleHealthPage';
 import { GoalsPage } from './features/goals/GoalsPage';
 import { FinancePanel } from './features/finance/FinancePanel';
 import { TransactionsPage } from './features/finance/TransactionsPage';
@@ -189,9 +191,10 @@ const go = (to: string) => () => {
   throw redirect({ to, replace: true });
 };
 const trainingRoute = createRoute({ getParentRoute: () => rootRoute, path: '/entreno', component: TrainingLayout });
-// '/' es el start_url de la PWA: abre la sección de inicio que eligió el usuario (Fitness en la plantilla). Los avisos push abren su propia URL.
+// '/' es el start_url de la PWA: abre la sección de inicio que eligió el usuario (Inicio en la plantilla). Los avisos push abren su propia URL.
 const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: '/', beforeLoad: () => go(homePath(currentLayout()))() }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/inicio', component: OverviewPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/objetivos', component: GoalsPage }),
   createRoute({
     getParentRoute: () => rootRoute,
@@ -211,6 +214,7 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: '/fitness/salud', component: HealthRoute }),
   createRoute({ getParentRoute: () => rootRoute, path: '/fitness/sueno', validateSearch: validateSleepSearch, component: SleepRoute }),
   createRoute({ getParentRoute: () => rootRoute, path: '/cuenta', component: AccountPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/cuenta/salud', component: AppleHealthPage }),
   // Rutas antiguas
   createRoute({ getParentRoute: () => rootRoute, path: '/ajustes', beforeLoad: go('/cuenta') }),
   createRoute({ getParentRoute: () => rootRoute, path: '/simulador', beforeLoad: go('/finanzas/simulador') }),

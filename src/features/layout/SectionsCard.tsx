@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp } from 'lucide-react';
-import { activeSections, moveSection, toggleBlock, toggleSection, useLayout, type Layout } from '../../lib/layout';
+import { activeSections, canDisable, moveSection, toggleBlock, toggleSection, useLayout, type Layout } from '../../lib/layout';
 import { toast } from '../training/ui';
 import { BLOCKS_BY_SECTION, BLOCK_INFO, SECTION_INFO } from './sections';
 import { useSaveLayout } from './useLayoutSync';
@@ -17,7 +17,7 @@ export function SectionsCard() {
       <div className="card stack-sm" aria-busy={save.isPending}>
         {layout.sections.map((s, i) => {
           const { label, icon: Icon } = SECTION_INFO[s.id];
-          const lastOne = s.enabled && active.length === 1;
+          const lastOne = s.enabled && !canDisable(layout, s.id);
           return (
             <div key={s.id} className="section-item">
               <div className="switch-row">

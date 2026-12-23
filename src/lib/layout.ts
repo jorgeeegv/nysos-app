@@ -14,8 +14,9 @@ export type BlockId = Section['blocks'][number];
 /** Plantilla genérica: lo que ve marcado un usuario nuevo. La entrada automática de gastos se activa aparte. */
 export const TEMPLATE: Layout = {
   version: 1,
-  home: 'fitness',
+  home: 'inicio',
   sections: [
+    { id: 'inicio', enabled: true, blocks: [] },
     { id: 'objetivos', enabled: true, blocks: [] },
     { id: 'finanzas', enabled: true, blocks: ['simulador'] },
     { id: 'fitness', enabled: true, blocks: ['rutina', 'suplementos', 'salud'] },
@@ -42,7 +43,7 @@ export function knownLayout(l: Layout): Layout {
   return { ...l, sections, home: active.some((s) => s.id === l.home) ? l.home : active[0]!.id };
 }
 
-const ROOTS: Record<SectionId, readonly string[]> = { objetivos: ['/objetivos'], finanzas: ['/finanzas'], fitness: ['/fitness', '/entreno'] };
+const ROOTS: Record<SectionId, readonly string[]> = { inicio: ['/inicio'], objetivos: ['/objetivos'], finanzas: ['/finanzas'], fitness: ['/fitness', '/entreno'] };
 
 /** Rutas que dependen de un bloque; gana el prefijo más largo. El resto solo depende de su sección. */
 const BLOCK_ROUTES: [string, SectionId, BlockId][] = [
@@ -72,11 +73,14 @@ export function routeAllowed(l: Layout, path: string): boolean {
   return !id || Boolean(section(l, id));
 }
 
-/** Activa o quita una sección; la última activa no se puede quitar y el inicio pasa a la primera activa. */
+/** Inicio resume las demás: tiene que quedar activa al menos una sección con contenido propio. */
+export const canDisable = (l: Layout, id: SectionId) => id === 'inicio' || activeSections(l).some((s) => s.id !== id && s.id !== 'inicio');
+
+/** Activa o quita una sección. Si se quita la que abre la app, pasa a serlo la primera activa. */
 export function toggleSection(l: Layout, id: SectionId, enabled: boolean): Layout {
+  if (!enabled && !canDisable(l, id)) return l;
   const sections = l.sections.map((s) => (s.id === id ? { ...s, enabled } : s));
   const active = sections.filter((s) => s.enabled);
-  if (!active.length) return l;
   return { ...l, sections, home: active.some((s) => s.id === l.home) ? l.home : active[0]!.id };
 }
 

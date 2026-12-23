@@ -1,16 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { Copy } from 'lucide-react';
+import { CopyChip } from '../../ui/CopyChip';
 
 type Mode = 'applepay' | 'notif';
-
-function CopyChip({ text, what, children, copy }: { text: string; what: string; children?: ReactNode; copy: (text: string, what: string) => void }) {
-  return (
-    <button type="button" className="copy-chip" onClick={() => copy(text, what)} aria-label={`Copiar ${what}`}>
-      <code>{children ?? text}</code>
-      <Copy size={14} aria-hidden="true" />
-    </button>
-  );
-}
 
 function Field({ k, v, copy }: { k: string; v: ReactNode; copy: (text: string, what: string) => void }) {
   return (

@@ -1,9 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { Link, type LinkProps } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, Check, ChevronRight, Dumbbell, HeartPulse, History, ListChecks, Moon, Pill, Settings2, Sheet as SheetIcon } from 'lucide-react';
+import { CalendarDays, Check, ChevronRight, HeartPulse, History, ListChecks, Pill, Settings2, Sheet as SheetIcon } from 'lucide-react';
 import { hasBlock, useLayout } from '../../lib/layout';
-import { api } from '../../api/client';
 import { Ring } from '../../ui/Meter';
 import { PageHead } from '../../ui/Tile';
 import { activeBlock, useTrainingStore } from '../training/store';
@@ -12,31 +10,8 @@ import { WEEKDAYS, WEEKDAYS_SHORT, addDaysIso, fmtDate, localIso } from '../trai
 import { weekTag } from '../training/excel/notation';
 import { useGarminAutoSync } from './useGarminAutoSync';
 import { WellnessCard } from './WellnessCard';
-import { keepUntilSynced } from './garminQuery';
-
-function useGarminToday(today: string, enabled: boolean) {
-  const status = useQuery({
-    queryKey: ['garmin-status'],
-    enabled,
-    queryFn: async () => (await api.GET('/integrations/garmin')).data,
-    staleTime: 60_000,
-    refetchInterval: (q) => (q.state.data?.syncing ? 3000 : false),
-  });
-  const range = { from: addDaysIso(today, -6), to: today };
-  const daily = useQuery({
-    queryKey: ['training-daily', range, status.data?.lastSyncAt],
-    placeholderData: (prev, prevQuery) => keepUntilSynced(prev, prevQuery, ['training-daily', range, status.data?.lastSyncAt]),
-    enabled: Boolean(status.data?.lastSyncAt),
-    queryFn: async () => (await api.GET('/training/daily', { params: { query: range } })).data ?? [],
-  });
-  return {
-    connected: status.data?.connected ?? false,
-    loading: status.isLoading,
-    syncing: status.data?.syncing ?? false,
-    lastSyncAt: status.data?.lastSyncAt ?? null,
-    rows: daily.data ?? [],
-  };
-}
+import { TodayHero } from './TodayHero';
+import { useGarminToday } from './useGarminToday';
 
 export function FitnessPanel() {
   const layout = useLayout();
@@ -228,55 +203,5 @@ function RecentRow({ r }: { r: RecentSession }) {
         <div className="recent-row">{inner}</div>
       )}
     </li>
-  );
-}
-
-function TodayHero({ view, slot, next, loading }: { view: BlockView | null; slot: ReturnType<typeof weekSummary>['slots'][number] | null; next: ReturnType<typeof weekSummary>['next']; loading: boolean }) {
-  if (loading) return <section className="card ink fx-hero" aria-busy="true" />;
-  if (!view)
-    return (
-      <Link to="/entreno" className="card accent fx-hero plain">
-        <p className="eyebrow">Entreno</p>
-        <div className="fx-hero-title">Prepara tu rutina</div>
-        <p className="small">Créala aquí o importa un Excel, y registra cada serie.</p>
-      </Link>
-    );
-  if (slot?.day && slot.week != null) {
-    const done = slot.status === 'done';
-    const sub = dayTitle(view.block, slot.day).replace(slot.day.label, '').replace(/^ · /, '');
-    return (
-      <section className="card ink fx-hero" aria-label="Entreno de hoy">
-        <div className="row between">
-          <p className="eyebrow">Hoy toca · {weekTag(slot.week)}</p>
-          <span className="tile-icon" aria-hidden="true">
-            <Dumbbell size={18} />
-          </span>
-        </div>
-        <div className="fx-hero-title">{slot.day.label}</div>
-        <p className="tile-sub">
-          {sub ? `${sub} · ` : ''}
-          {slot.day.exercises.length} ejercicios
-        </p>
-        <Link className={`button block ${done ? '' : 'primary'}`} to="/entreno/sesion/$week/$day" params={{ week: String(slot.week), day: String(slot.day.index) }}>
-          {done ? 'Hecho · ver o editar' : slot.status === 'in_progress' ? 'Continuar entrenamiento' : 'Empezar entrenamiento'}
-        </Link>
-      </section>
-    );
-  }
-  return (
-    <section className="card ink fx-hero" aria-label="Hoy">
-      <div className="row between">
-        <p className="eyebrow">Hoy</p>
-        <span className="tile-icon" aria-hidden="true">
-          <Moon size={18} />
-        </span>
-      </div>
-      <div className="fx-hero-title">Descanso</div>
-      {next && (
-        <Link className="button block" to="/entreno/sesion/$week/$day" params={{ week: String(next.week), day: String(next.day.index) }}>
-          Pendiente: {dayTitle(view.block, next.day)} · {weekTag(next.week)}
-        </Link>
-      )}
-    </section>
   );
 }

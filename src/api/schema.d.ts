@@ -875,10 +875,10 @@ export interface paths {
                             /** @enum {number} */
                             version: 1;
                             /** @enum {string} */
-                            home: "objetivos" | "finanzas" | "fitness";
+                            home: "inicio" | "objetivos" | "finanzas" | "fitness";
                             sections: {
                                 /** @enum {string} */
-                                id: "objetivos" | "finanzas" | "fitness";
+                                id: "inicio" | "objetivos" | "finanzas" | "fitness";
                                 enabled: boolean;
                                 blocks: ("ingesta" | "simulador" | "rutina" | "suplementos" | "salud")[];
                             }[];
@@ -900,10 +900,10 @@ export interface paths {
                         /** @enum {number} */
                         version: 1;
                         /** @enum {string} */
-                        home: "objetivos" | "finanzas" | "fitness";
+                        home: "inicio" | "objetivos" | "finanzas" | "fitness";
                         sections: {
                             /** @enum {string} */
-                            id: "objetivos" | "finanzas" | "fitness";
+                            id: "inicio" | "objetivos" | "finanzas" | "fitness";
                             enabled: boolean;
                             blocks: ("ingesta" | "simulador" | "rutina" | "suplementos" | "salud")[];
                         }[];
@@ -921,10 +921,10 @@ export interface paths {
                             /** @enum {number} */
                             version: 1;
                             /** @enum {string} */
-                            home: "objetivos" | "finanzas" | "fitness";
+                            home: "inicio" | "objetivos" | "finanzas" | "fitness";
                             sections: {
                                 /** @enum {string} */
-                                id: "objetivos" | "finanzas" | "fitness";
+                                id: "inicio" | "objetivos" | "finanzas" | "fitness";
                                 enabled: boolean;
                                 blocks: ("ingesta" | "simulador" | "rutina" | "suplementos" | "salud")[];
                             }[];
@@ -2641,6 +2641,225 @@ export interface paths {
                 };
                 /** @description Default Response */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/apple-health/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            configured: boolean;
+                            createdAt: string | null;
+                            lastUsedAt: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/apple-health/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            configured: boolean;
+                            createdAt: string | null;
+                            lastUsedAt: string | null;
+                            token: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/apple-health/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            day: string;
+                            steps: number | null;
+                            sleepSeconds: number | null;
+                            weightKg: number | null;
+                            restingHr: number | null;
+                        }[];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/apple-health/ingest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        steps?: string | number;
+                        stepsDates?: string | number;
+                        sleepStages?: string | number;
+                        sleepStarts?: string | number;
+                        sleepEnds?: string | number;
+                        weight?: string | number;
+                        weightDates?: string | number;
+                        restingHr?: string | number;
+                        restingHrDates?: string | number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: string;
+                            days: {
+                                steps: number;
+                                sleep: number;
+                                weight: number;
+                                restingHr: number;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };

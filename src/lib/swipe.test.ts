@@ -10,7 +10,7 @@ describe('swipeTarget', () => {
     expect(swipeTarget('/entreno/plan', s(300, 150))).toBe('/cuenta');
   });
   it('no da la vuelta en los extremos', () => {
-    expect(swipeTarget('/objetivos', s(100, 260))).toBeNull();
+    expect(swipeTarget('/inicio', s(100, 260))).toBeNull();
     expect(swipeTarget('/cuenta', s(300, 150))).toBeNull();
   });
   it('respeta el gesto de atrás de iOS desde los bordes', () => {

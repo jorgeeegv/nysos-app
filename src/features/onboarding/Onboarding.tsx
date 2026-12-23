@@ -50,7 +50,7 @@ export function Onboarding({ onDone }: { onDone: (to: FirstStop) => void }) {
               );
             })}
           </div>
-          {active.length === 1 && <p className="muted small">Deja al menos una sección activa.</p>}
+          {active.filter((s) => s.id !== 'inicio').length === 1 && <p className="muted small">Deja al menos una sección además de Inicio.</p>}
         </>
       ) : (
         <>
