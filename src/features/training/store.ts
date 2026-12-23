@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { get, set } from 'idb-keyval';
 import { claimKey, getLocalUser, onLocalUserChange } from '../../lib/localUser';
 import type { CellEdits } from './excel/xlsx';
+import type { SessionTime } from './timer';
 
 /**
  * Datos de Entreno guardados solo en este dispositivo (IndexedDB), sin pasar por la API y separados por usuario.
@@ -9,7 +10,7 @@ import type { CellEdits } from './excel/xlsx';
  * y lo registrado se escribe en su columna "Pesos - Repeticiones - @".
  */
 
-export type SetEntry = { weightKg: number | null; reps: string; rpe: number | null; done: boolean; hint?: string };
+export type SetEntry = { weightKg: number | null; reps: string; rpe: number | null; done: boolean; hint?: string; /** Momento (ms) en que se marcó hecha, para el tiempo entre series. */ doneAt?: number | undefined };
 export type ExerciseLog = { sets: SetEntry[]; note: string; customText: string | null };
 export type SessionState = {
   status: 'in_progress' | 'done';
@@ -19,6 +20,10 @@ export type SessionState = {
   draft?: Record<number, ExerciseLog>;
   /** Ajuste por recuperación aplicado. Guarda las series previas para deshacerlo y para no heredar el peso rebajado. */
   adjusted?: Adjustment;
+  /** Inicio del cronómetro (ms). */
+  startedAt?: number;
+  /** Duración y media entre series, al terminar. */
+  time?: SessionTime;
 };
 export type Adjustment = { level: 'ajusta' | 'suave'; before: Record<number, ExerciseLog> };
 

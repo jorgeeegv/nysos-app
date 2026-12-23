@@ -528,3 +528,29 @@ dialog.sheet::backdrop { background: rgb(0 0 0 / 0.4); -webkit-backdrop-filter: 
 .routine-ex { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--hairline); }
 .routine-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .routine-nums .wide { grid-column: span 2; }
+
+/* ───────── Resumen del día y cronómetro ───────── */
+.day-summary { list-style: none; margin: 0; padding: 0; }
+.day-summary li, .training .day-summary button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-width: 0; }
+.day-summary li { padding: 6px 0; font-size: 0.92rem; }
+.day-summary li + li { border-top: 1px solid var(--hairline); }
+.card.ink .day-summary li + li { border-color: rgb(255 255 255 / 0.1); }
+.training .day-summary button { min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none; align-items: center; text-align: left; font-weight: 500; }
+.ds-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.day-summary .ds-plan { flex: none; max-width: 50%; color: var(--muted); font-weight: 600; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card.ink .day-summary .ds-plan { color: var(--on-ink-muted); }
+.fx-hero-title.is-day, .plan-hero-title.is-day { margin: 0; font-size: clamp(1.5rem, 7vw, 2rem); line-height: 1.1; text-wrap: balance; }
+.fx-hero .day-summary { margin-bottom: 4px; }
+
+.training button.session-title { display: block; min-height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; text-align: left; font-weight: 400; }
+.session-title h1 { display: flex; align-items: center; gap: 4px; }
+.session-title h1 > span { overflow: hidden; text-overflow: ellipsis; }
+.session-title h1 > svg { flex: none; color: var(--muted); }
+.session-timer { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.session-timer > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); }
+.session-timer > div.on { background: var(--accent); color: var(--on-accent); }
+.session-timer small { font-size: 0.78rem; font-weight: 600; opacity: 0.75; white-space: nowrap; }
+.session-timer b { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.set-gap { grid-column: 2 / -1; font-size: 0.75rem; font-weight: 500; }
+/* iPhone SE: que quepan pesos de tres cifras. */
+@media (max-width: 359px) { .set-row input { padding-inline: 0; } }

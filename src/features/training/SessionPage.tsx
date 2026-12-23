@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronDown, ChevronLeft } from 'lucide-react';
 import { useBlockView } from './TrainingLayout';
 import {
   clearSession,
@@ -14,16 +14,20 @@ import {
   scheduledDate,
   sessionShareText,
   sessionStatus,
-  subtitleOf,
+  dayTitle,
+  startSession,
   type BlockView,
   type Previous,
 } from './model';
 import { hasBlock, useLayout } from '../../lib/layout';
-import { applyScrollTarget } from '../../lib/scrollTarget';
+import { applyScrollTarget, scrollToCard } from '../../lib/scrollTarget';
 import { useReadiness } from '../fitness/garminToday';
 import { ADVICE } from '../fitness/readiness';
 import { ReadinessSheet, ReadinessStrip } from '../fitness/ReadinessSheet';
 import { adjustLog, pendingText, restoreLog } from './adjust';
+import { DaySummary } from './DaySummary';
+import { SessionTimer } from './SessionTimer';
+import { fmtClock, fmtMinutes, gapsOf, isRunning, lastSetAt, sessionTime, type SessionTime } from './timer';
 import { sessionKey, type ExerciseLog, type SetEntry } from './store';
 import type { PlanDay, PlanExercise } from './excel/plan';
 import { fmtNum, weekTag } from './excel/notation';
@@ -112,11 +116,31 @@ function SessionEditor({ view, week, day }: { view: BlockView; week: number; day
     if (el && !touched.current) applyScrollTarget(el);
   }, [hasAdvice, level]);
 
+  // Cronómetro: empieza con el botón o al marcar la primera serie de un entreno de hoy.
+  const [openedAt] = useState(() => Date.now());
+  const startedAt = done || !isRunning(stored?.startedAt, openedAt) ? undefined : stored?.startedAt;
+  const idle = !done && startedAt == null && completed === 0;
+  const [time, setTime] = useState<SessionTime | undefined>();
+  const [summary, setSummary] = useState(false);
+
+  function start() {
+    startSession(view.block.id, week, day.index, today);
+    setPerformedOn(today);
+  }
+
+  function goTo(row: number) {
+    setSummary(false);
+    const card = document.getElementById(`ex-${row}`)?.closest<HTMLElement>('.card');
+    const scroller = card?.closest<HTMLElement>('.scroller');
+    if (card && scroller) scrollToCard(scroller, card);
+  }
+
   function change(row: number, fn: (l: ExerciseLog) => ExerciseLog) {
     const next = { ...logs, [row]: fn(logs[row]!) };
     setLogs(next);
     setDirty(true);
     saveDraft(view.block.id, week, day.index, next);
+    if (idle && performedOn === today && next[row]!.sets.some((s) => s.done)) start();
   }
 
   function review() {
@@ -130,11 +154,14 @@ function SessionEditor({ view, week, day }: { view: BlockView; week: number; day
     }
     setInvalid(bad);
     if (bad.size) toast('Faltan repeticiones en series marcadas');
-    else setReviewing(true);
+    else {
+      setTime(startedAt == null ? undefined : sessionTime(startedAt, logs, Date.now()));
+      setReviewing(true);
+    }
   }
 
   function save() {
-    finishSession(view, week, day, logs, performedOn);
+    finishSession(view, week, day, logs, performedOn, time);
     setReviewing(false);
     setDirty(false);
     toast(done ? 'Cambios guardados en el Excel' : 'Entreno guardado en el Excel ✓');
@@ -149,7 +176,6 @@ function SessionEditor({ view, week, day }: { view: BlockView; week: number; day
   }
 
   const date = stored?.performedOn ?? scheduledDate(view.block, week, day.index);
-  const sub = subtitleOf(view.block, day);
   const showBar = !done || dirty;
 
   return (
@@ -159,18 +185,24 @@ function SessionEditor({ view, week, day }: { view: BlockView; week: number; day
           <Link to="/entreno/plan" className="back-btn" aria-label="Volver al plan">
             <ChevronLeft size={22} strokeWidth={2.2} />
           </Link>
-          <div className="grow session-title">
-            <h1>{day.label}</h1>
+          <button type="button" className="grow session-title" aria-haspopup="dialog" onClick={() => setSummary(true)}>
+            <h1>
+              <span>{dayTitle(view.block, day)}</span>
+              <ChevronDown size={18} aria-label="Ver ejercicios" />
+            </h1>
             <p className="muted small">
-              {sub && `${sub} · `}
+              {day.exercises.length} ejercicios ·{' '}
               {date ? fmtDate(date, { weekday: 'short', day: 'numeric', month: 'short' }) : `Semana ${view.plan.weekNumbers[week]}`}
+              {done && stored?.time && ` · ${fmtMinutes(stored.time.durationS)}`}
             </p>
-          </div>
+          </button>
           <span className="pill num">
             {completed}/{total}
           </span>
         </div>
-        {view.plan.weekNumbers.length > 1 && (
+        {/* Mientras se entrena, el cronómetro ocupa el sitio del selector de semana para no tapar más series. */}
+        {startedAt != null && <SessionTimer startedAt={startedAt} lastSetAt={lastSetAt(logs, startedAt)} />}
+        {startedAt == null && view.plan.weekNumbers.length > 1 && (
           <div className="segmented-pill full" role="group" aria-label="Semana">
             {view.plan.weekNumbers.map((_, w) => (
               <Link key={w} to="/entreno/sesion/$week/$day" params={{ week: String(w), day: String(day.index) }} aria-current={w === week ? 'true' : undefined}>
@@ -206,7 +238,7 @@ function SessionEditor({ view, week, day }: { view: BlockView; week: number; day
       )}
 
       {day.exercises.map((e, i) => (
-        <ExerciseCard key={e.row} target={e !== pendingEx ? undefined : completed > 0 ? 'group' : 'row'} today={readiness && !adjusted && level !== 'plan' ? pendingText(adjustLog(logs[e.row]!, ADVICE[level])) : ''} n={i + 1} ex={e} week={week} log={logs[e.row]!} prev={previous[e.row] ?? null} invalid={invalid} onChange={(fn) => change(e.row, fn)} />
+        <ExerciseCard key={e.row} target={e !== pendingEx ? undefined : completed > 0 ? 'group' : 'row'} today={readiness && !adjusted && level !== 'plan' ? pendingText(adjustLog(logs[e.row]!, ADVICE[level])) : ''} n={i + 1} ex={e} week={week} log={logs[e.row]!} prev={previous[e.row] ?? null} timed={startedAt != null || (!done && performedOn === today)} invalid={invalid} onChange={(fn) => change(e.row, fn)} />
       ))}
 
       <div className="row wrap center-row">
@@ -224,8 +256,8 @@ function SessionEditor({ view, week, day }: { view: BlockView; week: number; day
       {showBar &&
         createPortal(
           <div className="action-bar training">
-            <button type="button" className="primary block" onClick={review}>
-              {done ? 'Guardar cambios en el Excel' : 'Finalizar entrenamiento'}
+            <button type="button" className="primary block" onClick={idle ? start : review}>
+              {idle ? 'Empezar entrenamiento' : done ? 'Guardar cambios en el Excel' : 'Finalizar entrenamiento'}
             </button>
           </div>,
           document.body,
@@ -236,6 +268,12 @@ function SessionEditor({ view, week, day }: { view: BlockView; week: number; day
           Día en que entrenaste
           <input type="date" value={performedOn} max={today} onChange={(e) => e.target.value && setPerformedOn(e.target.value)} />
         </label>
+        {time && (
+          <p className="num">
+            Duración: {fmtMinutes(time.durationS)}
+            {time.betweenSetsS != null && ` · media entre series: ${fmtClock(time.betweenSetsS * 1000)}`}
+          </p>
+        )}
         <p className="muted">Esto se escribirá en la columna de pesos del Excel:</p>
         <ul className="review-list">
           {day.exercises.map((e) => {
@@ -257,6 +295,25 @@ function SessionEditor({ view, week, day }: { view: BlockView; week: number; day
           </button>
         </div>
       </Sheet>
+      <Sheet open={summary} onClose={() => setSummary(false)} title={dayTitle(view.block, day)}>
+        <DaySummary day={day} week={week} logs={logs} onPick={goTo} />
+        <div className="sheet-actions">
+          {startedAt != null && (
+            <button
+              type="button"
+              onClick={() => {
+                start();
+                setSummary(false);
+              }}
+            >
+              Reiniciar cronómetro
+            </button>
+          )}
+          <button type="button" onClick={() => setSummary(false)}>
+            Cerrar
+          </button>
+        </div>
+      </Sheet>
       {confirm.node}
     </section>
   );
@@ -275,6 +332,7 @@ function ExerciseCard({
   invalid,
   today,
   target,
+  timed,
   onChange,
 }: {
   n: number;
@@ -287,12 +345,15 @@ function ExerciseCard({
   today: string;
   /** Este ejercicio tiene la primera serie pendiente. 'group': enseñarlo desde su título; 'row': mover lo justo. */
   target?: 'group' | 'row' | undefined;
+  /** Guarda la hora al marcar cada serie. */
+  timed: boolean;
   onChange: (fn: (l: ExerciseLog) => ExerciseLog) => void;
 }) {
   const repsRefs = useRef<(HTMLInputElement | null)[]>([]);
   // Texto mientras se escribe ("22," no es aún un número).
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const allDone = log.customText != null ? Boolean(log.customText.trim()) : log.sets.length > 0 && log.sets.every((s) => s.done);
+  const gaps = gapsOf(log);
   const firstPending = log.sets.findIndex((s) => !s.done);
   const setField = (i: number, patch: Partial<SetEntry>) => onChange((l) => ({ ...l, sets: l.sets.map((s, j) => (j === i ? { ...s, ...patch } : s)) }));
   const numInput = (i: number, field: 'weightKg' | 'rpe', label: string, placeholder: string) => {
@@ -322,7 +383,7 @@ function ExerciseCard({
       toast(s.hint ? `Pon las repeticiones (${s.hint})` : 'Pon las repeticiones');
       return;
     }
-    setField(i, { done: !s.done });
+    setField(i, { done: !s.done, doneAt: !s.done && timed ? Date.now() : undefined });
   }
 
   return (
@@ -387,6 +448,7 @@ function ExerciseCard({
                 <button type="button" className="check" aria-pressed={s.done} aria-label={`Serie ${i + 1} hecha`} onClick={() => toggle(i)}>
                   {Icon.check}
                 </button>
+                {gaps[i] != null && <small className="set-gap num">{fmtClock(gaps[i])} desde la anterior</small>}
               </div>
             ))}
           </div>

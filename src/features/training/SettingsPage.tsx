@@ -4,7 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import { hasBlock, useLayout } from '../../lib/layout';
 import { SubHeader } from '../../ui/Tile';
 import { ImportCard, useTraining } from './TrainingLayout';
-import { dayTitle, subtitleOf, viewOf } from './model';
+import { dayTitle, ownSubtitle, subtitleOf, viewOf } from './model';
 import { update, updateBlock, type StoredBlock } from './store';
 import { WEEKDAYS, addDaysIso, fmtDate } from './dates';
 import { toast, useConfirm } from './ui';
@@ -58,13 +58,13 @@ export function SettingsPage() {
                 <span className="day-label">{d.label}</span>
                 <input
                   className="grow"
-                  value={subtitleOf(view.block, d)}
-                  placeholder={d.subtitle || 'Grupo muscular'}
+                  value={ownSubtitle(view.block, d)}
+                  placeholder={subtitleOf(view.block, d) || 'Grupo muscular'}
                   onChange={(e) => updateBlock(view.block.id, (b) => ({ ...b, subtitles: { ...b.subtitles, [d.index]: e.target.value } }))}
                 />
               </label>
             ))}
-            <p className="muted small">Si el Excel lo trae en la celda del día (“DÍA 1 - Espalda, bíceps”), se coge de ahí.</p>
+            <p className="muted small">Si el Excel lo trae en la celda del día (“DÍA 1 - Espalda, bíceps”), se coge de ahí. Si no, se deduce de los ejercicios.</p>
           </div>
 
           <h2>Qué toca cada día de la semana</h2>

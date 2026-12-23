@@ -17,6 +17,12 @@ export function scrollFor(target: Box, group: Box | null, view: { height: number
   return Math.max(0, Math.min(wanted, most));
 }
 
+/** Lleva una tarjeta justo debajo de la cabecera fija. */
+export function scrollToCard(scroller: HTMLElement, card: HTMLElement) {
+  const head = scroller.querySelector<HTMLElement>('.session-head')?.offsetHeight ?? 0;
+  scroller.scrollTo({ top: scroller.scrollTop + card.getBoundingClientRect().top - scroller.getBoundingClientRect().top - head - GAP });
+}
+
 /** Coloca el scroll en la marca, o arriba si no hay ninguna. */
 export function applyScrollTarget(scroller: HTMLElement) {
   const el = scroller.querySelector<HTMLElement>('[data-scroll-target]');

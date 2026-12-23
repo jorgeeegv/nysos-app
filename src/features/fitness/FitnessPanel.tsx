@@ -6,8 +6,10 @@ import { hasBlock, useLayout } from '../../lib/layout';
 import { Ring } from '../../ui/Meter';
 import { PageHead } from '../../ui/Tile';
 import { activeBlock, sessionKey, useTrainingStore, type TrainingData } from '../training/store';
-import { blockStats, dayTitle, pendingLogs, readinessChanges, recentSessions, toggleIntake, viewOf, weekSummary, type BlockView, type RecentSession } from '../training/model';
+import { blockStats, dayTitle, pendingLogs, readinessChanges, recentSessions, startSession, toggleIntake, viewOf, weekSummary, type BlockView, type RecentSession } from '../training/model';
 import { WEEKDAYS, WEEKDAYS_SHORT, addDaysIso, fmtDate, localIso } from '../training/dates';
+import { DaySummary } from '../training/DaySummary';
+import { fmtMinutes } from '../training/timer';
 import { weekTag } from '../training/excel/notation';
 import type { PlanDay } from '../training/excel/plan';
 import { useGarminAutoSync } from './useGarminAutoSync';
@@ -191,6 +193,7 @@ function RecentRow({ r }: { r: RecentSession }) {
           {weekTag(r.week)}
           {r.date && ` · ${WEEKDAYS[(new Date(`${r.date}T12:00`).getDay() + 6) % 7]}`}
           {r.sets > 0 && ` · ${r.sets} series · ${r.volume.toLocaleString('es-ES')} kg`}
+          {r.durationS != null && ` · ${fmtMinutes(r.durationS)}`}
         </small>
       </span>
       {r.active && <ChevronRight size={18} className="muted" aria-hidden="true" />}
@@ -221,7 +224,7 @@ function TodayHero({ data, today, health, view, slot, next, loading }: { data: T
     );
   if (slot?.day && slot.week != null) {
     const done = slot.status === 'done';
-    const sub = dayTitle(view.block, slot.day).replace(slot.day.label, '').replace(/^ · /, '');
+    const { week, day } = { week: slot.week, day: slot.day };
     return (
       <section className="card ink fx-hero" aria-label="Entreno de hoy">
         <div className="row between">
@@ -230,13 +233,10 @@ function TodayHero({ data, today, health, view, slot, next, loading }: { data: T
             <Dumbbell size={18} />
           </span>
         </div>
-        <div className="fx-hero-title">{slot.day.label}</div>
-        <p className="tile-sub">
-          {sub ? `${sub} · ` : ''}
-          {slot.day.exercises.length} ejercicios
-        </p>
+        <h2 className="fx-hero-title is-day">{dayTitle(view.block, day)}</h2>
+        <DaySummary day={day} week={week} />
         {!done && data && <TodayReadiness data={data} today={today} enabled={health} view={view} week={slot.week} day={slot.day} />}
-        <Link className={`button block ${done ? '' : 'primary'}`} to="/entreno/sesion/$week/$day" params={{ week: String(slot.week), day: String(slot.day.index) }}>
+        <Link onClick={slot.status ? undefined : () => startSession(view.block.id, week, day.index, today)} className={`button block ${done ? '' : 'primary'}`} to="/entreno/sesion/$week/$day" params={{ week: String(slot.week), day: String(slot.day.index) }}>
           {done ? 'Hecho · ver o editar' : slot.status === 'in_progress' ? 'Continuar entrenamiento' : 'Empezar entrenamiento'}
         </Link>
       </section>

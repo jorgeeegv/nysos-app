@@ -3,6 +3,8 @@ import { defaultSchedule, detectPlan, type Plan, type PlanDay, type PlanExercise
 import { applyEdits, readSheet, writeEdits, type CellEdits, type SheetModel } from './excel/xlsx';
 import { addDaysIso, mondayOf } from './dates';
 import { ADVICE, type Level } from '../fitness/readiness';
+import { guessGroups } from './muscles';
+import type { SessionTime } from './timer';
 import { adjustLog, pendingText, restoreLog } from './adjust';
 import { sessionKey, update, updateBlock, type Adjustment, type ExerciseLog, type SessionState, type SetEntry, type StoredBlock, type TrainingData } from './store';
 
@@ -36,8 +38,13 @@ export function viewOf(block: StoredBlock): BlockView {
   return v;
 }
 
-export const subtitleOf = (block: StoredBlock, day: PlanDay) => block.subtitles[day.index] ?? day.subtitle;
-export const dayTitle = (block: StoredBlock, day: PlanDay) => [day.label, subtitleOf(block, day)].filter(Boolean).join(' · ');
+/** Grupo escrito por el usuario o en el Excel. */
+export const ownSubtitle = (block: StoredBlock, day: PlanDay) => block.subtitles[day.index] ?? day.subtitle;
+/** Grupo que toca ese día; si nadie lo indica, se deduce de los ejercicios. */
+export const subtitleOf = (block: StoredBlock, day: PlanDay) => ownSubtitle(block, day) || guessGroups(day.exercises.map((e) => e.name));
+/** "DÍA 1" → "Día 1". */
+export const dayName = (day: PlanDay) => day.label.charAt(0) + day.label.slice(1).toLowerCase();
+export const dayTitle = (block: StoredBlock, day: PlanDay) => [dayName(day), subtitleOf(block, day)].filter(Boolean).join(' · ');
 
 const cellText = (model: SheetModel, ref: string) => {
   const v = model.cells.get(ref)?.value;
@@ -185,13 +192,22 @@ export function saveDraft(blockId: string, week: number, day: number, draft: Rec
   updateBlock(blockId, (b) => {
     const key = sessionKey(week, day);
     const prev = b.sessions[key];
-    const next: SessionState = { status: prev?.status ?? 'in_progress', performedOn: prev?.performedOn ?? null, draft, ...keepAdjusted(adjusted === undefined ? prev?.adjusted : adjusted) };
+    const { adjusted: before, ...rest } = prev ?? { status: 'in_progress' as const, performedOn: null };
+    const next: SessionState = { ...rest, draft, ...keepAdjusted(adjusted === undefined ? before : adjusted) };
     return { ...b, sessions: { ...b.sessions, [key]: next } };
   });
 }
 
+/** Pone en marcha (o reinicia) el cronómetro de la sesión, que pasa a ser de hoy. */
+export function startSession(blockId: string, week: number, day: number, today: string) {
+  updateBlock(blockId, (b) => {
+    const key = sessionKey(week, day);
+    return { ...b, sessions: { ...b.sessions, [key]: { ...b.sessions[key], status: b.sessions[key]?.status ?? 'in_progress', performedOn: today, startedAt: Date.now() } } };
+  });
+}
+
 /** Escribe lo registrado en la columna de registro del Excel (una línea por semana: "S2: 60x6 @7 · nota"). */
-export function finishSession(v: BlockView, week: number, day: PlanDay, logs: Record<number, ExerciseLog>, performedOn: string) {
+export function finishSession(v: BlockView, week: number, day: PlanDay, logs: Record<number, ExerciseLog>, performedOn: string, time?: SessionTime) {
   updateBlock(v.block.id, (b) => {
     const edits = { ...b.edits };
     const model = applyEdits(v.base, b.edits);
@@ -205,7 +221,10 @@ export function finishSession(v: BlockView, week: number, day: PlanDay, logs: Re
       setEdit(edits, v.base, ex.logRef, joinWeeks(parts) || null);
     }
     const key = sessionKey(week, day.index);
-    return { ...b, edits, sessions: { ...b.sessions, [key]: { status: 'done', performedOn, ...keepAdjusted(b.sessions[key]?.adjusted) } } };
+    const prev = b.sessions[key];
+    // Al corregir un entreno ya guardado se conserva su duración.
+    const kept = time ?? prev?.time;
+    return { ...b, edits, sessions: { ...b.sessions, [key]: { status: 'done', performedOn, ...keepAdjusted(prev?.adjusted), ...(kept ? { time: kept } : {}) } } };
   });
 }
 
@@ -326,6 +345,7 @@ export type RecentSession = {
   date: string | null;
   sets: number;
   volume: number;
+  durationS: number | null;
 };
 
 /**
@@ -355,7 +375,7 @@ export function recentSessions(data: TrainingData, today: string, limit = 5): Re
           sets += parsed.sets.filter((s) => s.done).length;
           volume += volumeOf(parsed.sets);
         }
-        out.push({ blockId: b.id, active: b.id === activeId, week: w, day: d, title: dayTitle(b, d), date, sets, volume });
+        out.push({ blockId: b.id, active: b.id === activeId, week: w, day: d, title: dayTitle(b, d), date, sets, volume, durationS: b.sessions[sessionKey(w, d.index)]?.time?.durationS ?? null });
       }
   }
   // Más reciente primero; sin fecha al final, y a igualdad, el bloque más nuevo y la semana más alta.
