@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useState } from 'react';
-import { Outlet, useRouterState } from '@tanstack/react-router';
+import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { SubHeader } from '../../ui/Tile';
 import { activeBlock, useTrainingStore, type TrainingData } from './store';
 import { importBlock, readExcel, viewOf, type BlockView } from './model';
@@ -27,8 +27,8 @@ export function useBlockView(): Ctx & { view: BlockView } {
 export function TrainingLayout() {
   const store = useTrainingStore();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  // Ajustes y Suplementos funcionan sin rutina importada.
-  const needsBlock = !path.startsWith('/entreno/ajustes') && !path.startsWith('/entreno/suplementos');
+  // Estas pantallas funcionan sin rutina.
+  const needsBlock = !['/entreno/ajustes', '/entreno/suplementos', '/entreno/crear'].some((p) => path.startsWith(p));
 
   const data = store.status === 'ready' ? store.data : null;
   const block = data ? activeBlock(data) : null;
@@ -56,7 +56,7 @@ export function TrainingLayout() {
   );
 }
 
-/** Importar el Excel del entrenador: vista previa de lo detectado y fecha de inicio. */
+/** Importar un Excel con la rutina: vista previa de lo detectado y fecha de inicio. */
 export function ImportCard({ onDone }: { onDone?: () => void }) {
   const store = useTrainingStore();
   const previous = store.status === 'ready' ? activeBlock(store.data) : null;
@@ -93,10 +93,13 @@ export function ImportCard({ onDone }: { onDone?: () => void }) {
     <section className="stack">
       {!onDone && (
         <header className="stack-sm">
-          <SubHeader back={{ to: '/fitness' }} backLabel="Fitness" eyebrow="Entreno" title="Importa tu rutina" />
+          <SubHeader back={{ to: '/fitness' }} backLabel="Fitness" eyebrow="Entreno" title="Tu rutina" />
+          <Link to="/entreno/crear" className="button primary block">
+            Crear mi rutina
+          </Link>
           <p className="muted">
-            Elige el Excel que te manda tu entrenador. Lo que registres se escribe en su columna <b>“Pesos - Repeticiones - @”</b> con su mismo formato, listo
-            para exportarlo y devolvérselo. Todo se guarda solo en este dispositivo.
+            O importa un Excel, por ejemplo el que te manda tu entrenador. Lo que registres se escribe en su columna <b>“Pesos - Repeticiones - @”</b> con su mismo formato, listo
+            para exportarlo o devolvérselo. Todo se guarda solo en este dispositivo.
           </p>
         </header>
       )}

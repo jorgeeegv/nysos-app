@@ -34,8 +34,8 @@ export function setIntake(day: string, supplementId: string, taken: boolean) {
   });
 }
 
-/** Arranca la réplica con la sesión iniciada. Errores de red se ignoran: se reintenta en el próximo cambio o arranque. */
-export function useReminderSync(enabled: boolean) {
+/** Arranca la réplica con la sesión iniciada. Con Suplementos oculto (`visible` false) vacía los avisos del servidor. Errores de red se ignoran: se reintenta en el próximo cambio o arranque. */
+export function useReminderSync(enabled: boolean, visible: boolean) {
   useEffect(() => {
     if (!enabled) return;
     void resyncPush().catch(() => {});
@@ -47,7 +47,7 @@ export function useReminderSync(enabled: boolean) {
     const check = () => {
       const st = getTrainingState();
       if (st.status !== 'ready') return;
-      const d = st.data;
+      const d = visible ? st.data : { ...st.data, supplements: [] };
       const sig = signature(d);
       if (sig !== lastSig) {
         const first = lastSig === null;
@@ -75,5 +75,5 @@ export function useReminderSync(enabled: boolean) {
       off();
       clearTimeout(timer);
     };
-  }, [enabled]);
+  }, [enabled, visible]);
 }

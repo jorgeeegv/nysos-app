@@ -1,5 +1,6 @@
 import createClient, { type Middleware } from 'openapi-fetch';
 import type { paths } from './schema';
+import { setLocalUser, userIdFromToken } from '../lib/localUser';
 
 /**
  * Access token lives only in memory. The refresh token is an HttpOnly cookie the
@@ -25,6 +26,9 @@ export function onSessionExpired(fn: () => void) {
 
 export const setAccessToken = (token: string | null) => {
   accessToken = token;
+  // Al salir se mantiene el último usuario: sus datos locales siguen ahí al volver a entrar.
+  const userId = token && userIdFromToken(token);
+  if (userId) setLocalUser(userId);
 };
 
 export async function refreshSession(): Promise<RefreshResult> {

@@ -327,7 +327,7 @@ function ExerciseCard({
           </div>
           <textarea
             rows={1}
-            placeholder="Nota para el entrenador (opcional)"
+            placeholder="Nota (opcional)"
             value={log.note}
             onChange={(e) => onChange((l) => ({ ...l, note: e.target.value.replace(/\n/g, ' ') }))}
           />

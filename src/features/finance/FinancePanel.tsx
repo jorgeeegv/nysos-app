@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { Area, AreaChart, CartesianGrid, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, Inbox, LineChart as LineIcon, PiggyBank, Plus, SlidersHorizontal, Wallet } from 'lucide-react';
 import { capitalize, currentMonth, daysInMonth, formatCents, formatEuros, formatPct, monthLabel, shiftMonth, today } from '../../lib/money';
+import { hasBlock, useLayout } from '../../lib/layout';
 import { Meter } from '../../ui/Meter';
 import { ButtonTile, PageHead, Tile } from '../../ui/Tile';
 import { useBudget, useConfirmAll, usePending, useSummary, useTransactions, type Transaction } from './data';
@@ -11,6 +12,7 @@ import { ReviewSheet } from './ReviewSheet';
 import { toast } from '../training/ui';
 
 export function FinancePanel() {
+  const layout = useLayout();
   const [month, setMonth] = useState(currentMonth());
   const [flow, setFlow] = useState<'tx' | 'budget' | null>(null);
   const budget = useBudget();
@@ -62,9 +64,11 @@ export function FinancePanel() {
         <button type="button" onClick={() => setFlow('budget')}>
           <SlidersHorizontal size={18} /> Presupuesto
         </button>
-        <Link className="button" to="/finanzas/simulador">
-          <LineIcon size={18} /> Simulador
-        </Link>
+        {hasBlock(layout, 'finanzas', 'simulador') && (
+          <Link className="button" to="/finanzas/simulador">
+            <LineIcon size={18} /> Simulador
+          </Link>
+        )}
       </div>
 
       <div className="bento" aria-busy={summary.isLoading || budget.isLoading}>

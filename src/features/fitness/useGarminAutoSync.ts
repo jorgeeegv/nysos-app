@@ -10,10 +10,11 @@ const MAX_TIMER_MS = 2 ** 31 - 1;
  * (last sync older than GARMIN_MIN_SYNC_HOURS, no sync running, no Garmin cooldown); here we only ask
  * when the screen mounts, when the app comes back to the foreground, and when the next window opens.
  */
-export function useGarminAutoSync() {
+export function useGarminAutoSync(enabled = true) {
   const qc = useQueryClient();
 
   useEffect(() => {
+    if (!enabled) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let cancelled = false;
 
@@ -41,5 +42,5 @@ export function useGarminAutoSync() {
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [qc]);
+  }, [qc, enabled]);
 }

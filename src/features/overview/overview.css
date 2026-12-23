@@ -1,0 +1,14 @@
+.ov-health { display: flex; flex-direction: column; gap: 16px; min-height: 220px; }
+.ov-more { display: inline-flex; align-items: center; gap: 2px; min-height: 32px; text-decoration: none; font-weight: 600; }
+.ov-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0; }
+.ov-metrics > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ov-metrics > div:nth-child(n + 3) { padding-top: 14px; border-top: 1px solid var(--hairline); }
+.ov-metrics dt { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+.ov-metrics dd { margin: 0; }
+.ov-metrics .tile-value { margin: 0; color: var(--text); }
+.ov-metrics .meter { margin-top: 4px; }
+.ov-connect { padding-top: 12px; border-top: 1px solid var(--hairline); min-height: 44px; }
+/* Con un número impar de tarjetas, la última ocupa todo el ancho en vez de dejar un hueco. */
+.ov-tiles .tile-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 719px) { .ov-tiles > :last-child:nth-child(odd) { grid-column: span 2; } }
+@media (min-width: 720px) { .ov-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ov-metrics > div:nth-child(3) { padding-top: 0; border-top: 0; } }
