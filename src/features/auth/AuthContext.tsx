@@ -30,7 +30,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient]);
 
   const login = useCallback(async (email: string, password: string) => {
-    const { data, error } = await api.POST('/auth/login', { body: { email, password } });
+    const { data, error, response } = await api.POST('/auth/login', { body: { email, password } });
+    if (response.status === 429) return 'Demasiados intentos. Espera unos minutos o entra con Google.';
     if (error || !data) return 'Email o contraseña incorrectos';
     setAccessToken(data.accessToken);
     clearAccessStatus();
