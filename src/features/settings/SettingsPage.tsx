@@ -3,6 +3,8 @@ import { Camera } from 'lucide-react';
 import { AVATAR_KEY, removeAvatar, saveAvatar, useAvatar } from '../../lib/avatar';
 import { hasBlock, routeAllowed, useLayout } from '../../lib/layout';
 import { forgetLocalUser } from '../../lib/localUser';
+import { SkLines, SkRows, Txt } from '../../ui/Skeleton';
+import { ProfileSkeleton } from '../shell/skeletons';
 import { SectionsCard } from '../layout/SectionsCard';
 import { Link } from '@tanstack/react-router';
 import { useAuth } from '../auth/AuthContext';
@@ -56,12 +58,12 @@ export function SettingsPage() {
       <header className="profile-card card">
         <AvatarPicker fallback={initials(account.data)} />
         <span className="break">
-          <h1>{account.data?.displayName || 'Tu cuenta'}</h1>
-          <p className="muted small">{account.data?.email ?? (account.isError ? 'Sin conexión' : ' ')}</p>
+          <h1>{account.isLoading ? <Txt w="8ch" /> : account.data?.displayName || 'Tu cuenta'}</h1>
+          <p className="muted small">{account.data?.email ?? (account.isLoading ? <Txt w="20ch" /> : 'Sin conexión')}</p>
         </span>
       </header>
 
-      {account.data ? <ProfileCard key={`${account.data.displayName}|${account.data.email}`} account={account.data} /> : account.isError && <p className="card muted small">No se pueden cargar tus datos sin conexión.</p>}
+      {account.data ? <ProfileCard key={`${account.data.displayName}|${account.data.email}`} account={account.data} /> : account.isLoading ? <ProfileSkeleton /> : <p className="card muted small">No se pueden cargar tus datos sin conexión.</p>}
       {account.data?.isAdmin && (
         <>
           <AccessRequestsCard />
@@ -327,7 +329,7 @@ function TemplateCard() {
         </Link>
       </div>
       <div className="card stack-sm">
-        {store.status === 'loading' && <p className="muted small">Cargando…</p>}
+        {store.status === 'loading' && <SkLines />}
         {store.status === 'error' && <p className="error small">{store.message}</p>}
         {store.status === 'ready' &&
           (block ? (
@@ -480,8 +482,8 @@ function GoogleCard() {
         </strong>
         {identity.data?.linked && <span className="pill done">Vinculada</span>}
       </div>
-      {identity.isPending && <p className="muted small">Cargando…</p>}
-      {identity.isError && <p className="muted small">No disponible sin conexión.</p>}
+      {identity.isLoading && <SkLines n={1} />}
+      {!identity.isLoading && !identity.data && <p className="muted small">No disponible sin conexión.</p>}
       {identity.data && (
         <p className="muted small break">
           {identity.data.linked ? `Puedes entrar con ${identity.data.email ?? 'tu cuenta de Google'}.` : 'Vincula tu cuenta para entrar con Google sin contraseña.'}
@@ -526,8 +528,8 @@ function SessionsList() {
         <strong>Dispositivos con sesión</strong>
         {sessions.data && <span className="muted small">{sessions.data.length}</span>}
       </div>
-      {sessions.isPending && <p className="muted small">Cargando…</p>}
-      {sessions.isError && <p className="muted small">No disponible sin conexión.</p>}
+      {sessions.isLoading && <SkRows n={3} className="list compact" />}
+      {!sessions.isLoading && !sessions.data && <p className="muted small">No disponible sin conexión.</p>}
       {sessions.data && (
         <ul className="list compact">
           {sessions.data.map((s) => (

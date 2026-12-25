@@ -86,3 +86,23 @@ export async function forgetLocalUser(keys: string[]) {
   current = null;
   listeners.forEach((l) => l());
 }
+
+const SESSION_KEY = 'nysos/session';
+
+/** Si al abrir la app conviene dibujar ya sus pantallas. Solo es una pista visual: la sesión la decide la API. */
+export function hadSession(): boolean {
+  try {
+    return localStorage.getItem(SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function rememberSession(active: boolean) {
+  try {
+    if (active) localStorage.setItem(SESSION_KEY, '1');
+    else localStorage.removeItem(SESSION_KEY);
+  } catch {
+    /* modo privado */
+  }
+}

@@ -31,7 +31,7 @@ export function useAppleHealth(today: string, enabled: boolean) {
     placeholderData: (prev) => prev,
     queryFn: async () => (await api.GET('/integrations/apple-health/daily', { params: { query: { from: addDaysIso(today, 1 - RANGE_DAYS), to: today } } })).data ?? [],
   });
-  return { loading: status.isLoading, connected: status.data?.configured ?? false, lastUsedAt, rows: daily.data ?? [] };
+  return { loading: status.isLoading || daily.isLoading, connected: status.data?.configured ?? false, lastUsedAt, rows: daily.data ?? [] };
 }
 
 export function useAppleHealthToken() {

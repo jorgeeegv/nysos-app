@@ -11,8 +11,13 @@ export function parseEurosToCents(input: string): number | null {
   return Math.round(Number(normalized) * 100);
 }
 
-export const currentMonth = () => new Date().toISOString().slice(0, 7);
-export const today = () => new Date().toISOString().slice(0, 10);
+/** En hora local: con UTC, un gasto apuntado de madrugada caía en el día (o el mes) anterior. */
+export const today = () => {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+export const currentMonth = () => today().slice(0, 7);
 
 const eur0 = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 /** Importe redondeado a euros, para cifras protagonistas. */

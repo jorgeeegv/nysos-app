@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ExternalLink } from 'lucide-react';
+import { SkCard } from '../../ui/Skeleton';
 import { fmtDate } from '../training/dates';
 import { toast } from '../training/ui';
 import { GARMIN_KEY_URL, garminErrorText, useGarminStatus, useSaveGarminKey } from './garmin';
@@ -12,8 +13,8 @@ export function GarminKey() {
 
   return (
     <>
-      {status.isPending && <p className="card muted small">Cargando…</p>}
-      {!status.isPending && !s && <p className="card muted small">No disponible sin conexión.</p>}
+      {status.isLoading && <SkCard lines={2} button />}
+      {!status.isLoading && !s && <p className="card muted small">No disponible sin conexión.</p>}
       {s && (!s.connected || changing) && (
         <GarminKeyForm replacing={s.connected} onDone={() => setChanging(false)} onCancel={s.connected ? () => setChanging(false) : undefined} />
       )}

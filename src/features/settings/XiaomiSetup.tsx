@@ -54,7 +54,7 @@ export function XiaomiSetup() {
         {configured ? 'Cambiar token' : 'Crear token'}
       </button>
       <XiaomiGuide token={token} open={!w?.lastReceivedAt} copy={(t, what) => void copy(t, what)} />
-      <p className="muted small">Llegan los pasos, las horas de sueño y sus fases. La puntuación de sueño, el estrés y Body Battery son solo de Garmin. Hace falta un iPhone.</p>
+      <p className="muted small">Llegan los pasos, el sueño y sus fases y, si los añades, los entrenos con tiempo, distancia y calorías. La cadencia, el SWOLF, la puntuación de sueño, el estrés y Body Battery son solo de Garmin. Hace falta un iPhone.</p>
       {confirm.node}
     </div>
   );
@@ -93,6 +93,25 @@ function XiaomiGuide({ token, open, copy }: { token: string | null; open: boolea
           Repite el paso 3 con el tipo <strong>Análisis del sueño</strong> y este texto: <code>Fecha de inicio | Fecha de fin | Valor</code>.
         </li>
         <li>
+          <strong>Entrenos (opcional).</strong> Atajos no puede leerlos por sí solo: instala la app gratuita{' '}
+          <a href="https://apps.apple.com/app/id1586435171" target="_blank" rel="noreferrer">
+            Actions
+          </a>{' '}
+          (iOS 26 o posterior) y, en Mi Fitness, permite también los entrenos.
+          <ul className="steps-sub">
+            <li>
+              Añade su acción <strong>Find Workout</strong> con fecha de inicio en los <strong>últimos 3 días</strong>.
+            </li>
+            <li>
+              Igual que en el paso 3, <strong>Repetir con cada uno</strong> con este <strong>Texto</strong>: <code>Fecha de inicio | Fecha de fin | Tipo | Distancia | Calorías</code>. Las dos fechas, en ISO 8601
+              con hora. Si no te deja elegir la distancia o las calorías, deja su hueco vacío.
+            </li>
+            <li>
+              <strong>Combinar texto</strong> con <strong>Líneas nuevas</strong>.
+            </li>
+          </ul>
+        </li>
+        <li>
           Al final, añade <strong>Obtener contenido de URL</strong> con la dirección <CopyChip copy={copy} text={WATCH_INGEST_URL} what="URL" />
           <ul className="steps-sub">
             <li>
@@ -106,7 +125,8 @@ function XiaomiGuide({ token, open, copy }: { token: string | null; open: boolea
               {token ? '(lleva tu token completo).' : '(crea el token para copiarlo entero).'}
             </li>
             <li>
-              <strong>Cuerpo</strong>: JSON con dos campos de texto, <CopyChip copy={copy} text="steps" what="steps" /> y <CopyChip copy={copy} text="sleep" what="sleep" />, cada uno con su texto combinado.
+              <strong>Cuerpo</strong>: JSON con un campo de texto por cada dato, <CopyChip copy={copy} text="steps" what="steps" />, <CopyChip copy={copy} text="sleep" what="sleep" /> y, si añadiste los entrenos,{' '}
+              <CopyChip copy={copy} text="workouts" what="workouts" />, cada uno con su texto combinado.
             </li>
           </ul>
         </li>

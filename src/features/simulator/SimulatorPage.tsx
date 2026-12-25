@@ -2,6 +2,7 @@ import { useDeferredValue, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../../api/client';
+import { SkChart, SkKpis } from '../../ui/Skeleton';
 import { formatCents } from '../../lib/money';
 
 type Split = { spend: number; save: number; invest: number };
@@ -69,6 +70,12 @@ export function SimulatorPage() {
         <Slider label="Horizonte" unit="años" min={1} max={40} value={years} onChange={setYears} />
       </div>
 
+      {sim.isLoading && (
+        <>
+          <SkKpis n={2} />
+          <SkChart height={260} title={false} />
+        </>
+      )}
       {sim.data && (
         <div className="kpis">
           <div className="card kpi"><span className="muted">Patrimonio a {years} años</span><strong>{formatCents(sim.data.final.netWorthCents)}</strong></div>
@@ -76,20 +83,22 @@ export function SimulatorPage() {
         </div>
       )}
 
-      <div className="card chart" aria-label="Evolución del patrimonio">
-        <ResponsiveContainer width="100%" height={260}>
-          <LineChart data={yearly} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-            <CartesianGrid strokeOpacity={0.15} vertical={false} />
-            <XAxis dataKey="year" tickFormatter={(y) => `${y}a`} />
-            <YAxis tickFormatter={(v) => `${Math.round(Number(v) / 1000)}k`} width={52} />
-            <Tooltip formatter={(v) => formatCents(Number(v) * 100)} labelFormatter={(y) => `Año ${y}`} />
-            <Legend />
-            <Line type="monotone" dataKey="nominal" name="Nominal" stroke="var(--chart)" strokeWidth={2} dot={false} />
-            <Line type="monotone" dataKey="real" name="Real" stroke="var(--text-2)" strokeWidth={2} dot={false} />
-            <Line type="monotone" dataKey="aportado" name="Aportado" stroke="var(--muted)" strokeDasharray="4 4" dot={false} />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
+      {!sim.isLoading && (
+        <div className="card chart" aria-label="Evolución del patrimonio">
+          <ResponsiveContainer width="100%" height={260}>
+            <LineChart data={yearly} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+              <CartesianGrid strokeOpacity={0.15} vertical={false} />
+              <XAxis dataKey="year" tickFormatter={(y) => `${y}a`} />
+              <YAxis tickFormatter={(v) => `${Math.round(Number(v) / 1000)}k`} width={52} />
+              <Tooltip formatter={(v) => formatCents(Number(v) * 100)} labelFormatter={(y) => `Año ${y}`} />
+              <Legend />
+              <Line type="monotone" dataKey="nominal" name="Nominal" stroke="var(--chart)" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="real" name="Real" stroke="var(--text-2)" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="aportado" name="Aportado" stroke="var(--muted)" strokeDasharray="4 4" dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      )}
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SkLines } from '../../ui/Skeleton';
 import { PushCard } from '../training/reminders/ui';
 import { Sheet } from '../training/ui';
 import { RequestList, useAccessDecision } from './accessRequests';
@@ -33,8 +34,8 @@ export function AccessRequestsCard() {
     <>
       <h2 id="solicitudes">Solicitudes de acceso</h2>
       <div className="card stack-sm">
-        {requests.isPending && <p className="muted small">Cargando…</p>}
-        {requests.isError && !requests.data && <p className="muted small">No disponible sin conexión.</p>}
+        {requests.isLoading && <SkLines />}
+        {!requests.isLoading && !requests.data && <p className="muted small">No disponible sin conexión.</p>}
         {loaded && pending.length === 0 && <p className="muted small">Nadie está esperando. Cuando alguien entre por primera vez con Google, aparecerá aquí para que lo valides.</p>}
         <RequestList requests={pending} actions={(r) => actions(r, ['reject', 'block', 'approve'])} />
         {requests.data && (
