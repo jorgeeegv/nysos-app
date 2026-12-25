@@ -150,7 +150,7 @@ describe('entrenos recientes', () => {
       subtitles: {},
       sessions: { '0:0': { status: 'done' as const, performedOn: '2026-12-02' } },
     };
-    const data = { version: 1 as const, blocks: [block], activeId: 'b1', supplements: [], intakes: {} };
+    const data = { version: 1 as const, blocks: [block], activeId: 'b1', supplements: [], intakes: {}, activities: [], activityLogs: [] };
     const recent = recentSessions(data, '2026-12-10');
     // Con 2 días, D2 va el jueves: S1 el 3 y S2 el 10 (hoy). D1 S1 se hizo el miércoles 2 (fecha real, no la prevista).
     expect(recent.map((r) => [r.day.label, r.week, r.date])).toEqual([
