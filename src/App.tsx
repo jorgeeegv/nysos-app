@@ -35,12 +35,14 @@ import { HealthPage } from './features/training/HealthPage';
 import { SupplementsPage } from './features/training/SupplementsPage';
 import { ReminderPage } from './features/training/reminders/ReminderPage';
 import { validateReminderSearch } from './features/training/reminders/search';
+import { ActivitiesPage } from './features/activities/ActivitiesPage';
 import { SleepPage } from './features/fitness/SleepPage';
 
 type SleepSearch = { dia?: string };
 const validateSleepSearch = (s: Record<string, unknown>): SleepSearch => ({ dia: typeof s.dia === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.dia) ? s.dia : undefined });
 import { useReminderSync } from './features/training/reminders/sync';
 import './features/training/training.css';
+import './features/activities/activities.css';
 
 /** El tema guardado en la cuenta manda al cargar (así se sincroniza entre dispositivos). */
 function useAccountTheme() {
@@ -220,6 +222,7 @@ const routeTree = rootRoute.addChildren([
   }),
   createRoute({ getParentRoute: () => rootRoute, path: '/finanzas/simulador', component: SimulatorRoute }),
   createRoute({ getParentRoute: () => rootRoute, path: '/fitness', component: FitnessPanel }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/fitness/actividades', component: ActivitiesPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/fitness/salud', component: HealthRoute }),
   createRoute({ getParentRoute: () => rootRoute, path: '/fitness/sueno', validateSearch: validateSleepSearch, component: SleepRoute }),
   createRoute({ getParentRoute: () => rootRoute, path: '/cuenta', component: AccountPage }),

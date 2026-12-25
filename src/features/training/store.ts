@@ -3,6 +3,7 @@ import { get, set } from 'idb-keyval';
 import { claimKey, getLocalUser, onLocalUserChange } from '../../lib/localUser';
 import type { CellEdits } from './excel/xlsx';
 import type { SessionTime } from './timer';
+import type { paths } from '../../api/schema';
 
 /**
  * Datos de Entreno guardados solo en este dispositivo (IndexedDB), sin pasar por la API y separados por usuario.
@@ -52,6 +53,30 @@ export type Supplement = {
   reminder?: string | null;
 };
 
+export type Sport = paths['/training/activities']['get']['responses'][200]['content']['application/json'][number]['sport'];
+
+export type ActivityTarget =
+  | { kind: 'free' }
+  | { kind: 'distance'; meters: number }
+  | { kind: 'time'; minutes: number }
+  /** Series: cada una por distancia o por tiempo, con su descanso. */
+  | { kind: 'intervals'; reps: number; by: 'distance' | 'time'; work: number; restS: number };
+
+/** Actividad configurada que se repite ciertos días de la semana (correr, nadar…). La fuerza con pesos sigue en el Excel. */
+export type ActivityPlan = {
+  id: string;
+  sport: Sport;
+  /** Tipo de sesión («Rodaje suave», «Técnica»…) o vacío. */
+  focus: string;
+  target: ActivityTarget;
+  /** Días de la semana, lunes = 0. */
+  days: number[];
+  note: string;
+};
+
+/** Actividad marcada a mano como hecha. Las del reloj no se copian aquí. */
+export type ActivityLog = { planId: string; date: string; sport: Sport; focus: string; minutes: number | null; meters: number | null };
+
 export type TrainingData = {
   version: 1;
   blocks: StoredBlock[];
@@ -59,12 +84,14 @@ export type TrainingData = {
   supplements: Supplement[];
   /** Día (YYYY-MM-DD) → ids de suplementos tomados. */
   intakes: Record<string, string[]>;
+  activities: ActivityPlan[];
+  activityLogs: ActivityLog[];
 };
 
 export const TRAINING_KEY = 'nysos/entreno/v1';
 const KEY = TRAINING_KEY;
 
-const empty = (): TrainingData => ({ version: 1, blocks: [], activeId: null, supplements: [], intakes: {} });
+const empty = (): TrainingData => ({ version: 1, blocks: [], activeId: null, supplements: [], intakes: {}, activities: [], activityLogs: [] });
 
 type State = { status: 'loading' } | { status: 'ready'; data: TrainingData } | { status: 'error'; message: string };
 

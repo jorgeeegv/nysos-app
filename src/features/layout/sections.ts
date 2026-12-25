@@ -5,7 +5,7 @@ export const SECTION_INFO: Record<SectionId, { label: string; text: string; icon
   inicio: { label: 'Inicio', text: 'Tu día de un vistazo: entreno, salud, dinero y objetivos.', icon: House, to: '/inicio' },
   objetivos: { label: 'Objetivos', text: 'Peso, ahorro, deuda o cualquier cifra que quieras seguir.', icon: Target, to: '/objetivos' },
   finanzas: { label: 'Finanzas', text: 'Presupuesto del mes, gastos e ingresos.', icon: Wallet, to: '/finanzas' },
-  fitness: { label: 'Fitness', text: 'Rutina, suplementos y datos de tu reloj.', icon: Dumbbell, to: '/fitness' },
+  fitness: { label: 'Fitness', text: 'Rutina, actividades, suplementos y datos de tu reloj.', icon: Dumbbell, to: '/fitness' },
 };
 
 export const BLOCK_INFO: Record<BlockId, { label: string; text: string }> = {

@@ -10,6 +10,7 @@ import { WEEKDAYS, WEEKDAYS_SHORT, addDaysIso, fmtDate, localIso } from '../trai
 import { fmtMinutes } from '../training/timer';
 import { weekTag } from '../training/excel/notation';
 import { useGarminAutoSync } from './useGarminAutoSync';
+import { ActivitiesCard } from '../activities/ActivitiesCard';
 import { WellnessCard } from './WellnessCard';
 import { TodayHero } from './TodayHero';
 import { WATCH_NAME } from '../settings/watch';
@@ -48,9 +49,9 @@ export function FitnessPanel() {
       <PageHead eyebrow={fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })} title="Fitness" />
 
       {routine && <TodayHero data={data} today={today} health={health} view={view} slot={todaySlot ?? null} next={sum?.next ?? null} loading={store.status === 'loading'} />}
-      {!routine && !supps && !health && <p className="card muted">Activa Rutina, Suplementos o Salud en Cuenta › Secciones.</p>}
+      {data && <ActivitiesCard data={data} today={today} health={health} />}
 
-      {/* Suplementos justo debajo del entreno de hoy: es lo que se marca a diario. */}
+      {/* Suplementos justo debajo de lo que toca hoy: es lo que se marca a diario. */}
       {supps && sum && (
         <section className="card stack-sm" aria-labelledby="nutri-title">
           <div className="row between">

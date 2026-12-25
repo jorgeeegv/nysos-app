@@ -7,14 +7,20 @@ import { weekTag } from '../training/excel/notation';
 import type { PlanDay } from '../training/excel/plan';
 import { dayTitle, pendingLogs, readinessChanges, startSession, weekSummary, type BlockView } from '../training/model';
 import { sessionKey, type TrainingData } from '../training/store';
+import { dayItems, planTitle, targetText } from '../activities/model';
+import { sportInfo } from '../activities/sports';
+import { useWatchActivities } from '../activities/useWatchActivities';
 import { useReadiness } from './watchToday';
 import { ADVICE } from './readiness';
 import { ReadinessSheet, ReadinessStrip } from './ReadinessSheet';
 
-/** Entreno de hoy (o descanso). Lo comparten Inicio y Fitness. */
+/** Entreno de hoy, la actividad que toque o descanso. Lo comparten Inicio y Fitness. */
 export function TodayHero({ data, today, health, view, slot, next, loading }: { data: TrainingData | null; today: string; health: boolean; view: BlockView | null; slot: ReturnType<typeof weekSummary>['slots'][number] | null; next: ReturnType<typeof weekSummary>['next']; loading: boolean }) {
+  const { activities } = useWatchActivities(today, health);
+  const others = data ? dayItems(data, activities, today) : [];
+  const Icon = others.length ? sportInfo(others[0]!.plan.sport).icon : Moon;
   if (loading) return <section className="card ink fx-hero" aria-busy="true" />;
-  if (!view)
+  if (!view && !others.length)
     return (
       <Link to="/entreno" className="card accent fx-hero plain">
         <p className="eyebrow">Entreno</p>
@@ -22,7 +28,7 @@ export function TodayHero({ data, today, health, view, slot, next, loading }: { 
         <p className="small">Créala aquí o importa un Excel, y registra cada serie.</p>
       </Link>
     );
-  if (slot?.day && slot.week != null) {
+  if (view && slot?.day && slot.week != null) {
     const done = slot.status === 'done';
     const { week, day } = { week: slot.week, day: slot.day };
     return (
@@ -47,11 +53,21 @@ export function TodayHero({ data, today, health, view, slot, next, loading }: { 
       <div className="row between">
         <p className="eyebrow">Hoy</p>
         <span className="tile-icon" aria-hidden="true">
-          <Moon size={18} />
+          <Icon size={18} />
         </span>
       </div>
-      <div className="fx-hero-title">Descanso</div>
-      {next && (
+      {others.length ? (
+        <>
+          <h2 className="fx-hero-title is-day">{others.map((i) => planTitle(i.plan)).join(' + ')}</h2>
+          <p className="tile-sub">{others.every((i) => i.done) ? 'Hecho' : others.map((i) => targetText(i.plan.sport, i.plan.target)).join(' + ')}</p>
+          <Link className="button block" to="/fitness/actividades">
+            Ver actividades
+          </Link>
+        </>
+      ) : (
+        <div className="fx-hero-title">Descanso</div>
+      )}
+      {view && next && (
         <Link className="button block" to="/entreno/sesion/$week/$day" params={{ week: String(next.week), day: String(next.day.index) }}>
           Pendiente: {dayTitle(view.block, next.day)} · {weekTag(next.week)}
         </Link>

@@ -7,17 +7,22 @@ import { today } from '../../lib/money';
 import { keepUntilSynced } from '../fitness/garminQuery';
 import { GarminKeyForm } from '../settings/GarminCard';
 import { garminErrorText } from '../settings/garmin';
+import { ActivityHistory } from '../activities/ActivityHistory';
+import { activityHistory } from '../activities/model';
+import { useWatchActivities } from '../activities/useWatchActivities';
+import { localIso } from './dates';
 import { WatchSetup } from '../settings/WatchCard';
 import { useWatchStatus } from '../settings/watch';
 
 const RANGE_DAYS = 30;
+/** Aquí solo van las del reloj; las marcadas a mano están en Actividades. */
+const NO_PLAN = { activityLogs: [] };
 const daysAgo = (n: number) => {
   const d = new Date();
   d.setDate(d.getDate() - n);
   return d.toISOString().slice(0, 10);
 };
 const fmtDuration = (s: number) => `${Math.floor(s / 3600)}h ${String(Math.round((s % 3600) / 60)).padStart(2, '0')}m`;
-const fmtKm = (m: number | null) => (m ? `${(m / 1000).toLocaleString('es-ES', { maximumFractionDigits: 2 })} km` : '');
 const fmtDateTime = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) : 'nunca';
 
@@ -36,12 +41,7 @@ export function HealthPage() {
     enabled: synced,
     queryFn: async () => (await api.GET('/training/daily', { params: { query: range } })).data ?? [],
   });
-  const activities = useQuery({
-    queryKey: ['training-activities', range, brand, lastSyncAt],
-    placeholderData: (prev, prevQuery) => keepUntilSynced(prev, prevQuery, ['training-activities', range, brand, lastSyncAt]),
-    enabled: synced,
-    queryFn: async () => (await api.GET('/training/activities', { params: { query: range } })).data ?? [],
-  });
+  const activities = useWatchActivities(localIso());
 
   if (watch.loading) return <section className="stack" aria-busy="true" />;
   // Sin red no se sabe si hay clave: no se pide otra.
@@ -135,26 +135,10 @@ export function HealthPage() {
         </>
       )}
 
-      {/* El Atajo de Xiaomi no envía entrenos: solo se listan si los hay de antes. */}
-      {(brand === 'garmin' || Boolean(activities.data?.length)) && (
-        <>
-          <h2>Actividades</h2>
-          <ul className="list" aria-label="Actividades de los últimos 30 días">
-            {activities.data?.map((a) => (
-              <li key={a.id} className="row between">
-                <span>
-                  <strong>{a.name ?? a.type}</strong>
-                  <small>
-                    {fmtDateTime(a.startedAt)} · {fmtDuration(a.durationS)} {a.distanceM ? `· ${fmtKm(a.distanceM)}` : ''}
-                  </small>
-                </span>
-                {a.avgHr && <span className="muted">{a.avgHr} ppm</span>}
-              </li>
-            ))}
-            {synced && activities.data?.length === 0 && <li className="muted">Sin actividades en los últimos 30 días</li>}
-          </ul>
-        </>
-      )}
+      <h2>Actividades</h2>
+      <div className="card stack-sm">
+        <ActivityHistory items={activityHistory(NO_PLAN, activities.activities, daysAgo(RANGE_DAYS - 1))} empty={activities.failed ? 'No se han podido leer las actividades.' : 'Sin actividades en los últimos 30 días.'} />
+      </div>
     </section>
   );
 }
