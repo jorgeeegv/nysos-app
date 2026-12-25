@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, useState } from 'react';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { SubHeader } from '../../ui/Tile';
+import { TrainingSkeleton } from '../shell/skeletons';
 import { activeBlock, useTrainingStore, type TrainingData } from './store';
 import { importBlock, readExcel, viewOf, type BlockView } from './model';
 import { localIso, mondayOf, fmtDate } from './dates';
@@ -42,7 +43,7 @@ export function TrainingLayout() {
   }, [block]);
 
   let body;
-  if (store.status === 'loading') body = <div className="stack" aria-busy="true" />;
+  if (store.status === 'loading') body = <TrainingSkeleton path={path} />;
   else if (store.status === 'error') body = <p className="error">{store.message}</p>;
   else if (needsBlock && !view) body = viewError ? <p className="error">No se ha podido abrir el Excel guardado: {viewError}</p> : <ImportCard />;
   else body = <Outlet />;

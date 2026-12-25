@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { Area, AreaChart, CartesianGrid, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, CartesianGrid, Line, Tooltip, XAxis, YAxis } from 'recharts';
 import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, Inbox, LineChart as LineIcon, PiggyBank, Plus, SlidersHorizontal, Wallet } from 'lucide-react';
 import { capitalize, currentMonth, daysInMonth, formatCents, formatEuros, formatPct, monthLabel, shiftMonth, today } from '../../lib/money';
 import { hasBlock, useLayout } from '../../lib/layout';
+import { ChartFrame } from '../../ui/ChartFrame';
 import { Meter } from '../../ui/Meter';
+import { SkChart, SkFigure, SkRows } from '../../ui/Skeleton';
 import { ButtonTile, PageHead, Tile } from '../../ui/Tile';
+import { FinanceTilesSkeleton } from '../shell/skeletons';
 import { useBudget, useConfirmAll, usePending, useSummary, useTransactions, type Transaction } from './data';
 import { BudgetFlow, TransactionFlow } from './flows';
 import { ReviewSheet } from './ReviewSheet';
@@ -30,6 +33,7 @@ export function FinancePanel() {
     if (revisar) void navigate({ to: '/finanzas', search: {}, replace: true });
   };
 
+  const loading = summary.isLoading || budget.isLoading;
   const b = budget.data;
   const s = summary.data;
   const isCurrent = month === currentMonth();
@@ -71,9 +75,11 @@ export function FinancePanel() {
         )}
       </div>
 
-      <div className="bento" aria-busy={summary.isLoading || budget.isLoading}>
+      <div className="bento" aria-busy={loading || txs.isLoading}>
         {(pending.data?.length ?? 0) > 0 && <PendingCard txs={pending.data!} onOpen={setReviewId} />}
-        {b ? (
+        {loading ? (
+          <SkFigure />
+        ) : b ? (
           <section className="card ink box span-2 wide stack-sm" aria-label="Disponible para gastar">
             <div className="tile-head">
               <span>{left != null && left < 0 ? 'Te has pasado del tope' : 'Disponible para gastar'}</span>
@@ -102,21 +108,31 @@ export function FinancePanel() {
           />
         )}
 
-        <Tile label="Ingresos" icon={<ArrowDownLeft size={18} />} value={formatEuros(income)} sub={b ? `de ${formatEuros(b.monthlyIncomeCents)} previstos` : 'este mes'}>
-          {b && <Meter value={b.monthlyIncomeCents ? income / b.monthlyIncomeCents : 0} label="Ingresos frente a lo previsto" />}
-        </Tile>
-        <Tile label="Gastos" icon={<ArrowUpRight size={18} />} value={formatEuros(spent)} sub={b ? `${formatPct(usage)} del tope` : 'este mes'} />
-        <Tile
-          label="Ahorro"
-          icon={<PiggyBank size={18} />}
-          value={formatEuros(s?.netCents ?? 0)}
-          sub={b ? `objetivo ${formatEuros(b.savingsTargetCents)}` : 'ingresos − gastos'}
-        >
-          {b && <Meter value={b.savingsTargetCents ? (s?.netCents ?? 0) / b.savingsTargetCents : 0} tone="good" label="Ahorro frente al objetivo" />}
-        </Tile>
-        <Tile label="Tasa de ahorro" value={s?.savingsRate != null ? formatPct(s.savingsRate) : '—'} sub={b && b.monthlyIncomeCents ? `meta ${formatPct(b.savingsTargetCents / b.monthlyIncomeCents)}` : 'del ingreso'} />
+        {loading ? (
+          <FinanceTilesSkeleton />
+        ) : (
+          <>
+            <Tile label="Ingresos" icon={<ArrowDownLeft size={18} />} value={formatEuros(income)} sub={b ? `de ${formatEuros(b.monthlyIncomeCents)} previstos` : 'este mes'}>
+              {b && <Meter value={b.monthlyIncomeCents ? income / b.monthlyIncomeCents : 0} label="Ingresos frente a lo previsto" />}
+            </Tile>
+            <Tile label="Gastos" icon={<ArrowUpRight size={18} />} value={formatEuros(spent)} sub={b ? `${formatPct(usage)} del tope` : 'este mes'} />
+            <Tile
+              label="Ahorro"
+              icon={<PiggyBank size={18} />}
+              value={formatEuros(s?.netCents ?? 0)}
+              sub={b ? `objetivo ${formatEuros(b.savingsTargetCents)}` : 'ingresos − gastos'}
+            >
+              {b && <Meter value={b.savingsTargetCents ? (s?.netCents ?? 0) / b.savingsTargetCents : 0} tone="good" label="Ahorro frente al objetivo" />}
+            </Tile>
+            <Tile label="Tasa de ahorro" value={s?.savingsRate != null ? formatPct(s.savingsRate) : '—'} sub={b && b.monthlyIncomeCents ? `meta ${formatPct(b.savingsTargetCents / b.monthlyIncomeCents)}` : 'del ingreso'} />
+          </>
+        )}
 
-        <SpendChart month={month} txs={txs.data ?? []} limit={b?.spendLimitCents ?? null} upTo={dayOfMonth} />
+        {txs.isLoading ? (
+          <SkChart height={180} legend className="span-2 wide" />
+        ) : (
+          <SpendChart month={month} txs={txs.data ?? []} limit={b?.spendLimitCents ?? null} upTo={dayOfMonth} />
+        )}
 
         <section className="card span-2 wide stack-sm" aria-labelledby="tx-title">
           <div className="row between">
@@ -125,7 +141,7 @@ export function FinancePanel() {
               Ver todos
             </Link>
           </div>
-          <TxList txs={(txs.data ?? []).slice(0, 5)} />
+          {txs.isLoading ? <SkRows icon /> : <TxList txs={(txs.data ?? []).slice(0, 5)} />}
         </section>
       </div>
 
@@ -233,7 +249,7 @@ function SpendChart({ month, txs, limit, upTo }: { month: string; txs: Tx[]; lim
           </span>
         )}
       </div>
-      <ResponsiveContainer width="100%" height={180}>
+      <ChartFrame height={180}>
         <AreaChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
           <defs>
             <linearGradient id="spendFill" x1="0" y1="0" x2="0" y2="1">
@@ -262,9 +278,9 @@ function SpendChart({ month, txs, limit, upTo }: { month: string; txs: Tx[]; lim
             }
           />
           {limit && <Line dataKey="ritmo" stroke="var(--chart-ref)" strokeWidth={1.5} strokeDasharray="4 4" dot={false} isAnimationActive={false} />}
-          <Area dataKey="real" stroke="var(--chart)" strokeWidth={2} fill="url(#spendFill)" dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--surface)' }} connectNulls={false} />
+          <Area dataKey="real" stroke="var(--chart)" strokeWidth={2} fill="url(#spendFill)" dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--surface)' }} connectNulls={false} isAnimationActive={false} />
         </AreaChart>
-      </ResponsiveContainer>
+      </ChartFrame>
     </section>
   );
 }

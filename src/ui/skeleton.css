@@ -1,0 +1,29 @@
+/* Esqueletos de carga (src/ui/Skeleton.tsx).
+   Brillo de izquierda a derecha, lento y constante: es la variante que se percibe como más corta
+   (https://uxdesign.cc/what-you-should-know-about-skeleton-screens-a820c45a571a).
+   El brillo es del color de la tarjeta, así que solo se nota al pasar por encima de los huecos. */
+.sk-host { --sk: color-mix(in srgb, var(--text) 9%, transparent); --sk-shine: var(--surface); position: relative; overflow: hidden; }
+.sk-host:not(.card) { --sk-shine: var(--bg); }
+.card .sk-host:not(.card) { --sk-shine: var(--surface); }
+.sk-host.ink, .card.ink .sk-host { --sk: rgb(255 255 255 / 0.12); --sk-shine: var(--ink); }
+.sk-host.accent { --sk: rgb(17 17 19 / 0.12); --sk-shine: var(--accent); }
+.sk-host::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--sk-shine) 60%, transparent) 50%, transparent 80%);
+  animation: sk-shine 1.8s linear var(--sk-phase, 0s) infinite;
+}
+@keyframes sk-shine { to { transform: translateX(100%); } }
+
+/* Con una respuesta rápida no llegan a verse: aparecen a los 120 ms, pero el sitio está reservado desde el principio.
+   Al abrir la app ya se estaban viendo (BootSkeleton): la pantalla real los enseña sin esperar, para que no parpadeen. */
+.sk { flex: none; max-width: 100%; border-radius: 6px; background: var(--sk, color-mix(in srgb, var(--text) 9%, transparent)); transition: opacity 0.2s ease 0.12s; }
+@starting-style {
+  .sk { opacity: 0; }
+  :root[data-booted] .sk { opacity: 1; }
+}
+.sk-txt { display: inline-block; max-width: 100%; }
+.sk-txt > .sk { display: inline-block; width: 100%; height: 0.72em; }
+.sk-box { display: block; }
+.sk-lines { display: flex; flex-direction: column; gap: 4px; }
+.sk-chart { display: flex; align-items: flex-end; gap: 8px; padding: 8px 12px 0; }
+.sk-chart > .sk { flex: 1; min-width: 0; }

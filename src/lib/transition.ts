@@ -23,3 +23,16 @@ export function transitionTypes(from: string | undefined, to: string, tabs: Tabs
   if (a !== b && a >= 0 && b >= 0) return [b > a ? 'tab-forward' : 'tab-back'];
   return [depth(to) >= depth(from) ? 'push' : 'pop'];
 }
+
+let uaAnimated = false;
+if (typeof window !== 'undefined') {
+  // En captura: se anota antes de que el router atienda el mismo evento.
+  window.addEventListener('popstate', (e) => (uaAnimated = e.hasUAVisualTransition), { capture: true });
+}
+
+/** ¿El navegador ya ha animado esta vuelta atrás (gesto desde el borde en iOS)? Se consulta una vez por navegación. */
+export function takeUaTransition(): boolean {
+  const was = uaAnimated;
+  uaAnimated = false;
+  return was;
+}

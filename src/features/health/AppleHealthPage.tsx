@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { CopyChip } from '../../ui/CopyChip';
+import { Txt } from '../../ui/Skeleton';
 import { SubHeader } from '../../ui/Tile';
 import { ago } from '../fitness/wellness';
 import { toast, useConfirm } from '../training/ui';
@@ -39,7 +40,7 @@ export function AppleHealthPage() {
       <SubHeader back={{ to: '/cuenta' }} backLabel="Cuenta" eyebrow="Apple Salud" title="Salud del iPhone" />
 
       <section className="card stack-sm" aria-busy={status.isLoading}>
-        <strong>{!s?.configured ? 'Sin conectar' : s.lastUsedAt ? `Conectada · actualizada ${ago(s.lastUsedAt)}` : 'Falta ejecutar el Atajo'}</strong>
+        <strong>{status.isLoading ? <Txt w="16ch" /> : !s?.configured ? 'Sin conectar' : s.lastUsedAt ? `Conectada · actualizada ${ago(s.lastUsedAt)}` : 'Falta ejecutar el Atajo'}</strong>
         <p className="muted small">
           Un Atajo lee sueño, pasos, peso y pulso en reposo de la app Salud y los envía a Cultus. Solo se envía lo que añadas al Atajo.
         </p>

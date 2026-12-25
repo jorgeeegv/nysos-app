@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { hasBlock, useLayout } from '../../lib/layout';
 import { PushCard } from '../training/reminders/ui';
+import { Txt } from '../../ui/Skeleton';
+import { SwitchesSkeleton } from '../shell/skeletons';
 import { ShortcutGuide } from './ShortcutGuide';
 import { toast, useConfirm } from '../training/ui';
 import { useAccounts, useCreateIngestToken, useIngestToken, useNotifySettings, useRevokeIngestToken, useSaveNotifySettings, useSetIngestAccount, type NotifySettings } from '../finance/data';
@@ -28,6 +30,7 @@ function NotifyToggles() {
   const settings = useNotifySettings();
   const save = useSaveNotifySettings();
   const s = settings.data;
+  if (settings.isLoading) return <SwitchesSkeleton />;
   if (!s) return settings.isError ? <p className="card muted small">No se pueden cargar los avisos sin conexión.</p> : null;
   const set = (patch: Partial<NotifySettings>) => save.mutate({ ...s, ...patch }, { onError: (e) => toast(e.message) });
   return (
@@ -120,7 +123,7 @@ function ShortcutCard() {
         </div>
       ) : (
         <p className="muted small">
-          {i?.configured
+          {info.isLoading ? <Txt w="80%" /> : i?.configured
             ? `Token activo desde el ${new Date(i.createdAt!).toLocaleDateString('es-ES')}. ${i.lastUsedAt ? `Último uso: ${new Date(i.lastUsedAt).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}.` : 'Aún no se ha usado.'}`
             : 'Aún no has creado el token.'}
         </p>
@@ -129,7 +132,7 @@ function ShortcutCard() {
       <ShortcutGuide url={INGEST_URL} token={token} copy={(t, w) => void copy(t, w)} />
 
       <div className="row" style={{ gap: 8 }}>
-        <button type="button" className={i?.configured ? 'grow' : 'primary grow'} disabled={create.isPending} onClick={() => void generate()}>
+        <button type="button" className={i?.configured ? 'grow' : 'primary grow'} disabled={create.isPending || info.isLoading} onClick={() => void generate()}>
           {i?.configured ? 'Generar token nuevo' : 'Crear token'}
         </button>
         {i?.configured && (

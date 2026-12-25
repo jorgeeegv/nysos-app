@@ -3,12 +3,14 @@ import { Link, type LinkProps } from '@tanstack/react-router';
 import { CalendarDays, Check, ChevronRight, HeartPulse, History, ListChecks, Pill, Settings2, Sheet as SheetIcon } from 'lucide-react';
 import { hasBlock, useLayout } from '../../lib/layout';
 import { Ring } from '../../ui/Meter';
+import { Txt } from '../../ui/Skeleton';
 import { PageHead } from '../../ui/Tile';
 import { activeBlock, useTrainingStore } from '../training/store';
 import { blockStats, dayTitle, recentSessions, toggleIntake, viewOf, weekSummary, type BlockView, type RecentSession } from '../training/model';
 import { WEEKDAYS, WEEKDAYS_SHORT, addDaysIso, fmtDate, localIso } from '../training/dates';
 import { fmtMinutes } from '../training/timer';
 import { weekTag } from '../training/excel/notation';
+import { RecentSkeleton, SupplementsSkeleton } from '../shell/skeletons';
 import { useGarminAutoSync } from './useGarminAutoSync';
 import { WellnessCard } from './WellnessCard';
 import { TodayHero } from './TodayHero';
@@ -22,6 +24,7 @@ export function FitnessPanel() {
   const health = hasBlock(layout, 'fitness', 'salud');
   const today = localIso();
   const store = useTrainingStore();
+  const loading = store.status === 'loading';
   const data = store.status === 'ready' ? store.data : null;
   const block = data ? activeBlock(data) : null;
   const view: BlockView | null = useMemo(() => {
@@ -47,10 +50,11 @@ export function FitnessPanel() {
     <section className="stack fitness">
       <PageHead eyebrow={fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })} title="Fitness" />
 
-      {routine && <TodayHero data={data} today={today} health={health} view={view} slot={todaySlot ?? null} next={sum?.next ?? null} loading={store.status === 'loading'} />}
+      {routine && <TodayHero data={data} today={today} health={health} view={view} slot={todaySlot ?? null} next={sum?.next ?? null} loading={loading} />}
       {!routine && !supps && !health && <p className="card muted">Activa Rutina, Suplementos o Salud en Cuenta › Secciones.</p>}
 
       {/* Suplementos justo debajo del entreno de hoy: es lo que se marca a diario. */}
+      {supps && loading && <SupplementsSkeleton />}
       {supps && sum && (
         <section className="card stack-sm" aria-labelledby="nutri-title">
           <div className="row between">
@@ -85,13 +89,13 @@ export function FitnessPanel() {
       <nav className="fx-menu" aria-label="Fitness">
         {routine && (
           <>
-            <MenuItem link={{ to: '/entreno' }} icon={<CalendarDays size={20} />} label="Semana" meta={sum?.stats.planned ? `${sum.stats.done}/${sum.stats.planned} hechos` : "Sin entrenos"} />
-            <MenuItem link={{ to: '/entreno/plan' }} icon={<ListChecks size={20} />} label="Plan" meta={stats ? `${stats.done}/${stats.total} del bloque` : 'Sin rutina'} />
+            <MenuItem link={{ to: '/entreno' }} icon={<CalendarDays size={20} />} label="Semana" meta={loading ? <Txt w="9ch" /> : sum?.stats.planned ? `${sum.stats.done}/${sum.stats.planned} hechos` : "Sin entrenos"} />
+            <MenuItem link={{ to: '/entreno/plan' }} icon={<ListChecks size={20} />} label="Plan" meta={loading ? <Txt w="9ch" /> : stats ? `${stats.done}/${stats.total} del bloque` : 'Sin rutina'} />
             <MenuItem link={{ to: '/entreno/excel' }} icon={<SheetIcon size={20} />} label="Excel" meta="Ver y exportar" />
           </>
         )}
-        {supps && <MenuItem link={{ to: '/entreno/suplementos' }} icon={<Pill size={20} />} label="Suplementos" meta={sum ? `${takenToday.length}/${sum.supplements.length} hoy` : '—'} />}
-        {health && <MenuItem link={{ to: '/fitness/salud' }} icon={<HeartPulse size={20} />} label="Salud" meta={watch.connected ? WATCH_NAME[watch.brand] : 'Conectar'} />}
+        {supps && <MenuItem link={{ to: '/entreno/suplementos' }} icon={<Pill size={20} />} label="Suplementos" meta={loading ? <Txt w="7ch" /> : sum ? `${takenToday.length}/${sum.supplements.length} hoy` : '—'} />}
+        {health && <MenuItem link={{ to: '/fitness/salud' }} icon={<HeartPulse size={20} />} label="Salud" meta={watch.loading ? <Txt w="7ch" /> : watch.connected ? WATCH_NAME[watch.brand] : 'Conectar'} />}
         {routine && <MenuItem link={{ to: '/entreno/ajustes' }} icon={<Settings2 size={20} />} label="Ajustes" meta="Horario" />}
       </nav>
 
@@ -104,7 +108,9 @@ export function FitnessPanel() {
             </div>
             <History size={18} className="muted" aria-hidden="true" />
           </div>
-          {recent.length ? (
+          {loading ? (
+            <RecentSkeleton />
+          ) : recent.length ? (
             <ul className="recent-list">
               {recent.map((r) => (
                 <RecentRow key={`${r.blockId}:${r.week}:${r.day.index}`} r={r} />
@@ -159,7 +165,7 @@ export function FitnessPanel() {
   );
 }
 
-function MenuItem({ link, icon, label, meta }: { link: LinkProps; icon: ReactNode; label: string; meta: string }) {
+function MenuItem({ link, icon, label, meta }: { link: LinkProps; icon: ReactNode; label: string; meta: ReactNode }) {
   return (
     <Link {...link} className="fx-item">
       <span className="fx-icon" aria-hidden="true">

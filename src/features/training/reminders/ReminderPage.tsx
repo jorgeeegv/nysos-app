@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { SubHeader } from '../../../ui/Tile';
+import { TrainingSkeleton } from '../../shell/skeletons';
 import { Check, X } from 'lucide-react';
 import { useTrainingStore } from '../store';
 import { fmtDate, localIso } from '../dates';
@@ -33,7 +34,7 @@ export function ReminderPage({ search }: { search: ReminderSearch }) {
     void navigate({ to: '/fitness', replace: true });
   }, [data, items, day, search.accion, navigate]);
 
-  if (store.status !== 'ready') return <section className="stack training" aria-busy="true" />;
+  if (store.status !== 'ready') return <TrainingSkeleton path="/entreno/recordatorio" />;
 
   const finish = (text: string) => {
     toast(text);
