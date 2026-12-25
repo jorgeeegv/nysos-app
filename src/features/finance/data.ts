@@ -38,7 +38,12 @@ export function useSummary(month: string) {
 export function useTransactions(month: string) {
   return useQuery({
     queryKey: ['transactions', month],
-    queryFn: async () => (await api.GET('/finance/transactions', { params: { query: { month } } })).data ?? [],
+    queryFn: async () => {
+      const { data } = await api.GET('/finance/transactions', { params: { query: { month } } });
+      // Un fallo no puede pasar por «sin movimientos»: Inicio enseñaría 0 € gastados.
+      if (!data) throw new Error('No se pudieron cargar los movimientos');
+      return data;
+    },
   });
 }
 
