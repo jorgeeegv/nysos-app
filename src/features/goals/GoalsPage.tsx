@@ -4,6 +4,7 @@ import { today } from '../../lib/money';
 import { Meter } from '../../ui/Meter';
 import { PageHead } from '../../ui/Tile';
 import { Sheet, toast, useConfirm } from '../training/ui';
+import { GoalsSkeleton } from '../shell/skeletons';
 import { useBudget } from '../finance/data';
 import { useGoalMutations, useGoals, type Goal } from './data';
 import { estimate, type Estimate } from './estimate';
@@ -40,6 +41,7 @@ export function GoalsPage() {
       {goals.isError && <p className="error">No se han podido cargar tus objetivos.</p>}
 
       <div className="bento" aria-busy={goals.isLoading}>
+        {goals.isLoading && <GoalsSkeleton />}
         {rows.length === 0 && !goals.isLoading ? (
           <section className="card accent box span-2 wide empty">
             <span className="tile-icon">

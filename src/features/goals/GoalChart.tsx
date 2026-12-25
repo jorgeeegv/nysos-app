@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, ComposedChart, Line, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
+import { ChartFrame } from '../../ui/ChartFrame';
 import { fromDay, toDay, type Estimate } from './estimate';
 import { fmtDay, fmtValue, isMoney } from './format';
 
@@ -32,7 +33,7 @@ export function GoalChart({ est, target, unit, deadline, height = 140, axes = fa
   const fmt = (v: number) => fmtValue(v, unit, { compact: true });
 
   return (
-    <ResponsiveContainer width="100%" height={height}>
+    <ChartFrame height={height}>
       <ComposedChart data={data} margin={{ top: 10, right: 12, bottom: 0, left: axes ? 0 : 12 }}>
         {axes && <CartesianGrid stroke="var(--grid)" vertical={false} />}
         <XAxis
@@ -87,6 +88,6 @@ export function GoalChart({ est, target, unit, deadline, height = 140, axes = fa
           isAnimationActive={false}
         />
       </ComposedChart>
-    </ResponsiveContainer>
+    </ChartFrame>
   );
 }

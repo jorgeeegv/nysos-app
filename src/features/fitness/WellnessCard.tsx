@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { BatteryCharging, ChevronRight, Footprints, Moon, Zap } from 'lucide-react';
 import type { WatchBrand } from '../settings/watch';
+import { WellnessSkeleton } from '../shell/skeletons';
 import { SyncButton } from './SyncButton';
 import { Ring } from '../../ui/Meter';
 import { WEEKDAYS_SHORT, addDaysIso, fmtDate } from '../training/dates';
@@ -8,7 +9,7 @@ import { DEFAULT_STEP_GOAL, dayLabel, fmtSleep, ago, hasDayData, latestDay, late
 
 type Props = {
   brand: WatchBrand;
-  loading: boolean;
+  rowsLoading: boolean;
   connected: boolean;
   syncing: boolean;
   lastSyncAt: string | null;
@@ -20,8 +21,8 @@ type Props = {
  * Sueño (puntuación de Garmin + fases) y pasos de hoy en una sola tarjeta, entre el bloque de Hoy y los accesos.
  * Mobile first: cabe en 320 px (iPhone SE) sin recortar cifras.
  */
-export function WellnessCard({ brand, loading, connected, syncing, lastSyncAt, rows, today }: Props) {
-  if (loading) return <section className="card wellness" aria-busy="true" aria-label="Sueño y pasos" />;
+export function WellnessCard({ brand, rowsLoading, connected, syncing, lastSyncAt, rows, today }: Props) {
+  if (rowsLoading) return <WellnessSkeleton />;
   if (!connected)
     return (
       <Link to="/fitness/salud" className="card row between plain">

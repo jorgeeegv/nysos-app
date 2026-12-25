@@ -56,7 +56,7 @@ export function ButtonTile(props: TileProps & { onClick: () => void }) {
   );
 }
 
-export function PageHead({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: ReactNode }) {
+export function PageHead({ eyebrow, title, children }: { eyebrow?: ReactNode; title: ReactNode; children?: ReactNode }) {
   return (
     <header className="page-head">
       <div>

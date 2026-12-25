@@ -51,6 +51,7 @@
   --radius: 22px;
   --radius-sm: 14px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-screen: cubic-bezier(0.32, 0.72, 0, 1); /* pantallas completas; src/lib/pagerStage.ts usa la misma */
 
   color-scheme: light dark;
   font-family: system-ui, -apple-system, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, sans-serif;
@@ -142,8 +143,16 @@ a { color: inherit; }
 .shell { position: fixed; inset: 0; overflow: hidden; }
 .scroller {
   position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain;
-  -webkit-overflow-scrolling: touch; view-transition-name: screen;
+  /* Con fondo propio: al superponerse dos pantallas, la de atrás no se transparenta. */
+  -webkit-overflow-scrolling: touch; view-transition-name: screen; background: var(--bg);
 }
+/* Pantalla vecina mientras se desliza entre pestañas (src/lib/useTabPager.ts). Fuera de la vista hasta que se coloca. */
+.scroller.peek { overflow: hidden; pointer-events: none; view-transition-name: none; transform: translate3d(100%, 0, 0); }
+:root[data-swiping] .scroller { will-change: transform; }
+/* La acción de la sesión no se desliza: se aparta mientras tanto. */
+.action-bar { transition: opacity 0.2s var(--ease); }
+:root[data-swiping] .action-bar { opacity: 0; }
+.scroller[data-swiped] .wl-bars > i { animation: none; }
 .screen {
   padding: calc(env(safe-area-inset-top) + 20px) max(16px, env(safe-area-inset-right)) calc(var(--tab-clear) + 28px) max(16px, env(safe-area-inset-left));
   max-width: 760px; margin: 0 auto; overflow-x: clip;
@@ -365,9 +374,9 @@ input[type='date'], input[type='month'] { -webkit-appearance: none; appearance: 
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 
 /* ───────── Transiciones entre pantallas (View Transitions API) ─────────
-   Solo se anima la pantalla; el menú y el resto quedan quietos. Pestañas: deslizan según su orden.
-   Detalle: entra desde la derecha y la anterior se queda atrás (estilo iOS). */
-::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.34s; animation-timing-function: var(--ease); }
+   Solo se anima la pantalla; el menú y el resto quedan quietos. Pestañas: dos páginas contiguas que se mueven juntas,
+   igual que al deslizar con el dedo. Detalle: entra desde la derecha y la anterior se queda atrás (estilo iOS). */
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.42s; animation-timing-function: var(--ease-screen); }
 ::view-transition-old(root), ::view-transition-new(root), ::view-transition-group(tabbar), ::view-transition-group(tabfade),
 ::view-transition-old(tabfade), ::view-transition-new(tabfade) { animation: none; }
 ::view-transition-image-pair(screen) { isolation: auto; }
@@ -389,10 +398,17 @@ html:active-view-transition-type(pop) {
   &::view-transition-old(screen) { animation-name: vt-pop-out; z-index: 1; }
   &::view-transition-new(screen) { animation-name: vt-return; }
 }
-@keyframes vt-out-left { to { opacity: 0; transform: translateX(-24%); } }
-@keyframes vt-in-right { from { opacity: 0; transform: translateX(24%); } }
-@keyframes vt-out-right { to { opacity: 0; transform: translateX(24%); } }
-@keyframes vt-in-left { from { opacity: 0; transform: translateX(-24%); } }
+@keyframes vt-out-left { to { transform: translateX(-100%); } }
+@keyframes vt-in-right { from { transform: translateX(100%); } }
+@keyframes vt-out-right { to { transform: translateX(100%); } }
+@keyframes vt-in-left { from { transform: translateX(-100%); } }
+/* En pantallas anchas, recorrer todo el ancho marea: desplazamiento corto con fundido. */
+@media (min-width: 720px) {
+  @keyframes vt-out-left { to { opacity: 0; transform: translateX(-48px); } }
+  @keyframes vt-in-right { from { opacity: 0; transform: translateX(48px); } }
+  @keyframes vt-out-right { to { opacity: 0; transform: translateX(48px); } }
+  @keyframes vt-in-left { from { opacity: 0; transform: translateX(-48px); } }
+}
 @keyframes vt-push-in { from { transform: translateX(100%); box-shadow: -12px 0 32px rgb(0 0 0 / 0); } to { box-shadow: -12px 0 32px rgb(0 0 0 / 0.12); } }
 @keyframes vt-recede { to { opacity: 0.5; transform: translateX(-28%); } }
 @keyframes vt-pop-out { to { transform: translateX(100%); } }

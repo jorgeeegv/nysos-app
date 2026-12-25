@@ -3459,6 +3459,7 @@ export interface paths {
                     "application/json": {
                         steps?: string;
                         sleep?: string;
+                        workouts?: string;
                     };
                 };
             };
@@ -3471,6 +3472,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             days: number;
+                            workouts: number;
                             skipped: number;
                         };
                     };
@@ -3762,6 +3764,10 @@ export interface paths {
                         "application/json": {
                             /** Format: uuid */
                             id: string;
+                            /** @enum {string} */
+                            source: "garmin" | "xiaomi";
+                            /** @enum {string} */
+                            sport: "strength" | "running" | "swimming" | "cycling" | "walking" | "hiking" | "rowing" | "elliptical" | "cardio" | "mobility" | "racket" | "team" | "other";
                             type: string;
                             name: string | null;
                             startedAt: string;
@@ -3771,6 +3777,17 @@ export interface paths {
                             maxHr: number | null;
                             elevationGainM: number | null;
                             calories: number | null;
+                            metrics: {
+                                movingSeconds: number | null;
+                                avgSpeedMs: number | null;
+                                cadence: number | null;
+                                powerW: number | null;
+                                swolf: number | null;
+                                poolLengthM: number | null;
+                                sets: number | null;
+                                reps: number | null;
+                                trainingEffect: number | null;
+                            };
                         }[];
                     };
                 };

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FULL_LAYOUT, TEMPLATE, knownLayout, moveSection, routeAllowed, tabRoots, toggleBlock, toggleSection } from './layout';
 import type { Layout } from './layout';
 import { transitionTypes } from './transition';
-import { swipeTarget } from './swipe';
+import { neighborTab } from './swipe';
 
 const only = (...ids: string[]) => ['objetivos', 'finanzas', 'fitness'].filter((id) => !ids.includes(id)).reduce((l, id) => toggleSection(l, id as 'fitness', false), toggleSection(FULL_LAYOUT, 'inicio', false));
 
@@ -29,7 +29,7 @@ describe('secciones', () => {
     const roots = tabRoots(moveSection(moveSection(only('finanzas', 'fitness'), 'fitness', -1), 'fitness', -1));
     expect(roots.map((r) => r[0])).toEqual(['/fitness', '/finanzas', '/cuenta']);
     expect(transitionTypes('/finanzas', '/entreno/plan', roots)).toEqual(['tab-back']);
-    expect(swipeTarget('/entreno', { x0: 300, y0: 0, x1: 150, y1: 0, ms: 200, width: 390 }, roots)).toBe('/finanzas');
+    expect(neighborTab('/entreno', 1, roots)).toBe('/finanzas');
   });
   it('ignora secciones y bloques de una API más nueva', () => {
     const [objetivos, finanzas, , fitness] = FULL_LAYOUT.sections;
