@@ -6,7 +6,6 @@ import { capitalize, currentMonth, formatEuros, formatPct } from '../../lib/mone
 import { Meter } from '../../ui/Meter';
 import { LinkTile, PageHead } from '../../ui/Tile';
 import { useBudget, usePending, useSummary } from '../finance/data';
-import { TodayHero } from '../fitness/TodayHero';
 import { useGarminAutoSync } from '../fitness/useGarminAutoSync';
 import { useWatchToday } from '../fitness/watchToday';
 import { useGoals } from '../goals/data';
@@ -16,6 +15,7 @@ import { useAccount } from '../settings/account';
 import { fmtDate, localIso } from '../training/dates';
 import { viewOf, weekSummary, type BlockView } from '../training/model';
 import { activeBlock, useTrainingStore } from '../training/store';
+import { DayCard } from './DayCard';
 import { HealthCard } from './HealthCard';
 import './overview.css';
 
@@ -27,6 +27,10 @@ export function OverviewPage() {
   const routine = hasBlock(layout, 'fitness', 'rutina');
   const supps = hasBlock(layout, 'fitness', 'suplementos');
   const health = hasBlock(layout, 'fitness', 'salud');
+
+  const watch = useWatchToday(today, health);
+  useGarminAutoSync(health && !watch.loading && watch.brand === 'garmin');
+  const apple = useAppleHealth(today, health);
 
   const store = useTrainingStore();
   const data = store.status === 'ready' ? store.data : null;
@@ -40,6 +44,7 @@ export function OverviewPage() {
   }, [block]);
   const week = useMemo(() => (data ? weekSummary(data, view, today) : null), [data, view, today]);
 
+  const finance = activeSections(layout).some((s) => s.id === 'finanzas');
   const tiles: ReactNode[] = activeSections(layout).flatMap(({ id }) => {
     if (id === 'finanzas') return [<FinanceTile key={id} />];
     if (id === 'objetivos') return [<GoalsTile key={id} today={today} />];
@@ -64,8 +69,10 @@ export function OverviewPage() {
   return (
     <section className="stack fitness overview">
       <PageHead eyebrow={fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })} title={name ? `Hola, ${name}` : 'Inicio'} />
-      {routine && <TodayHero data={data} today={today} health={health} view={view} slot={week?.slots.find((s) => s.date === today) ?? null} next={week?.next ?? null} loading={store.status === 'loading'} />}
-      {health && <Health today={today} />}
+      {(routine || health || finance) && (
+        <DayCard today={today} training={routine ? { data, view, week, loading: store.status === 'loading' } : null} health={health ? { watch, apple } : null} finance={finance} />
+      )}
+      {health && <HealthCard today={today} watch={watch} apple={apple} icon={<HeartPulse size={18} />} />}
       {tiles.length > 0 && <div className="bento ov-tiles">{tiles}</div>}
       {!routine && !health && tiles.length === 0 && (
         <Link to="/cuenta" className="card plain muted">
@@ -74,14 +81,6 @@ export function OverviewPage() {
       )}
     </section>
   );
-}
-
-/** Aparte para que el reloj y Salud solo se consulten si el bloque está activo. */
-function Health({ today }: { today: string }) {
-  const watch = useWatchToday(today, true);
-  useGarminAutoSync(!watch.loading && watch.brand === 'garmin');
-  const apple = useAppleHealth(today, true);
-  return <HealthCard today={today} watch={watch} apple={apple} icon={<HeartPulse size={18} />} />;
 }
 
 function FinanceTile() {

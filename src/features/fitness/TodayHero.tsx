@@ -11,7 +11,7 @@ import { useReadiness } from './watchToday';
 import { ADVICE } from './readiness';
 import { ReadinessSheet, ReadinessStrip } from './ReadinessSheet';
 
-/** Entreno de hoy (o descanso). Lo comparten Inicio y Fitness. */
+/** Entreno de hoy (o descanso) en Fitness. Inicio lo resume en DayCard. */
 export function TodayHero({ data, today, health, view, slot, next, loading }: { data: TrainingData | null; today: string; health: boolean; view: BlockView | null; slot: ReturnType<typeof weekSummary>['slots'][number] | null; next: ReturnType<typeof weekSummary>['next']; loading: boolean }) {
   if (loading) return <section className="card ink fx-hero" aria-busy="true" />;
   if (!view)
@@ -61,7 +61,7 @@ export function TodayHero({ data, today, health, view, slot, next, loading }: { 
 }
 
 /** Cruza la noche y el día del reloj con el entreno que toca hoy. Se aplica dentro de la sesión. */
-function TodayReadiness({ data, today, enabled, view, week, day }: { data: TrainingData; today: string; enabled: boolean; view: BlockView; week: number; day: PlanDay }) {
+export function TodayReadiness({ data, today, enabled, view, week, day }: { data: TrainingData; today: string; enabled: boolean; view: BlockView; week: number; day: PlanDay }) {
   const { brand, ready, readiness } = useReadiness(today, enabled);
   const [open, setOpen] = useState(false);
   const applied = view.block.sessions[sessionKey(week, day.index)]?.adjusted;
