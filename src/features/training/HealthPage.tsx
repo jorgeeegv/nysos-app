@@ -5,6 +5,8 @@ import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContai
 import { api } from '../../api/client';
 import { today } from '../../lib/money';
 import { keepUntilSynced } from '../fitness/garminQuery';
+import { SkChart, SkKpis, SkRows } from '../../ui/Skeleton';
+import { HealthPageSkeleton } from '../shell/skeletons';
 import { GarminKeyForm } from '../settings/GarminCard';
 import { garminErrorText } from '../settings/garmin';
 import { ActivityHistory } from '../activities/ActivityHistory';
@@ -43,7 +45,7 @@ export function HealthPage() {
   });
   const activities = useWatchActivities(localIso());
 
-  if (watch.loading) return <section className="stack" aria-busy="true" />;
+  if (watch.loading) return <HealthPageSkeleton />;
   // Sin red no se sabe si hay clave: no se pide otra.
   if (watch.offline) return <p className="card muted small">No disponible sin conexión.</p>;
   // En Xiaomi la configuración sigue a la vista hasta que llegan datos: el token solo se enseña una vez.
@@ -87,6 +89,13 @@ export function HealthPage() {
         </button>
       )}
 
+      {daily.isLoading && (
+        <>
+          <SkKpis n={brand === 'garmin' ? 6 : 2} />
+          {brand === 'garmin' && <SkChart height={220} />}
+          <SkChart height={180} />
+        </>
+      )}
       {last && (
         <div className="kpis">
           <Kpi label="Pasos" value={last.steps?.toLocaleString('es-ES')} />
@@ -136,9 +145,13 @@ export function HealthPage() {
       )}
 
       <h2>Actividades</h2>
-      <div className="card stack-sm">
-        <ActivityHistory items={activityHistory(NO_PLAN, activities.activities, daysAgo(RANGE_DAYS - 1))} empty={activities.failed ? 'No se han podido leer las actividades.' : 'Sin actividades en los últimos 30 días.'} />
-      </div>
+      {activities.loading ? (
+        <SkRows n={4} />
+      ) : (
+        <div className="card stack-sm">
+          <ActivityHistory items={activityHistory(NO_PLAN, activities.activities, daysAgo(RANGE_DAYS - 1))} empty={activities.failed ? 'No se han podido leer las actividades.' : 'Sin actividades en los últimos 30 días.'} />
+        </div>
+      )}
     </section>
   );
 }

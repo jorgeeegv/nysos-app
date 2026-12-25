@@ -3,12 +3,16 @@ import { Link, type LinkProps } from '@tanstack/react-router';
 import { Dumbbell, Footprints, Moon, Wallet } from 'lucide-react';
 import { formatCents, formatEuros, formatPct } from '../../lib/money';
 import { Meter } from '../../ui/Meter';
+import { dayItems, planTitle, targetText } from '../activities/model';
+import { sportInfo } from '../activities/sports';
+import { useWatchActivities } from '../activities/useWatchActivities';
 import { useTransactions } from '../finance/data';
 import { TodayReadiness } from '../fitness/TodayHero';
 import type { useWatchToday } from '../fitness/watchToday';
 import { DEFAULT_STEP_GOAL, dayLabel, fmtSleep } from '../fitness/wellness';
 import type { useAppleHealth } from '../health/data';
 import { healthSummary } from '../health/summary';
+import { DayWorkoutSkeleton } from '../shell/skeletons';
 import { fmtDate } from '../training/dates';
 import { weekTag } from '../training/excel/notation';
 import { dayTitle, startSession, type BlockView, type weekSummary } from '../training/model';
@@ -22,7 +26,7 @@ type Props = { today: string; /** null: bloque desactivado. */ training: Trainin
 /** Resumen del día en una sola tarjeta: entreno, sueño, pasos y gasto de hoy. Cada parte aparece solo si está activa. */
 export function DayCard({ today, training, health, finance }: Props) {
   // Sin ninguna fuente conectada, HealthCard ya ofrece conectarla: aquí no se enseñan huecos.
-  const showHealth = health && (health.watch.loading || health.apple.loading || health.watch.connected || health.apple.connected);
+  const showHealth = health && (health.watch.rowsLoading || health.apple.loading || health.watch.connected || health.apple.connected);
   if (!training && !showHealth && !finance) return null;
   return (
     <section className="card ink ov-day" aria-label="Resumen de hoy">
@@ -38,8 +42,10 @@ export function DayCard({ today, training, health, finance }: Props) {
 }
 
 function Workout({ data, view, week, loading, today, health }: Training & { today: string; health: boolean }) {
-  if (loading) return <div className="ov-day-workout" aria-busy="true" />;
-  if (!view)
+  const { activities } = useWatchActivities(today, health);
+  if (loading) return <DayWorkoutSkeleton />;
+  const others = data ? dayItems(data, activities, today) : [];
+  if (!view && !others.length)
     return (
       <div className="ov-day-workout">
         <Head eyebrow="Entreno" title="Prepara tu rutina" icon={<Dumbbell size={18} />} />
@@ -50,7 +56,7 @@ function Workout({ data, view, week, loading, today, health }: Training & { toda
     );
 
   const slot = week?.slots.find((s) => s.date === today);
-  if (slot?.day && slot.week != null) {
+  if (view && slot?.day && slot.week != null) {
     const { day, week: w, status } = slot;
     const params = { week: String(w), day: String(day.index) };
     const n = day.exercises.length;
@@ -66,10 +72,25 @@ function Workout({ data, view, week, loading, today, health }: Training & { toda
   }
 
   const next = week?.next;
+  const Sport = others.length ? sportInfo(others[0]!.plan.sport).icon : Moon;
   return (
     <div className="ov-day-workout">
-      <Head eyebrow="Hoy" title="Descanso" icon={<Moon size={18} />} />
-      {next && (
+      {others.length ? (
+        <>
+          <Head
+            eyebrow="Hoy toca"
+            title={others.map((i) => planTitle(i.plan)).join(' + ')}
+            sub={others.every((i) => i.done) ? 'Hecho' : others.map((i) => targetText(i.plan.sport, i.plan.target)).join(' + ')}
+            icon={<Sport size={18} />}
+          />
+          <Link className="button block" to="/fitness/actividades">
+            Ver actividades
+          </Link>
+        </>
+      ) : (
+        <Head eyebrow="Hoy" title="Descanso" icon={<Moon size={18} />} />
+      )}
+      {view && next && (
         <Link className="button block" to="/entreno/sesion/$week/$day" params={{ week: String(next.week), day: String(next.day.index) }}>
           Pendiente: {dayTitle(view.block, next.day)} · {weekTag(next.week)}
         </Link>
@@ -95,7 +116,7 @@ function Head({ eyebrow, title, sub, icon }: { eyebrow: string; title: string; s
 
 function HealthMetrics({ watch, apple, today }: Health & { today: string }) {
   const { sleepSeconds: sleep, steps } = healthSummary(watch.rows, apple.rows, today);
-  const empty = watch.loading || apple.loading ? 'Cargando…' : 'Sin datos';
+  const empty = watch.rowsLoading || apple.loading ? 'Cargando…' : 'Sin datos';
   // Si aún no ha llegado lo de hoy se enseña lo último, diciendo de qué día es.
   const when = (day: string) => (day === today ? null : dayLabel(day, today, fmtDate));
   const sleepRow = sleep?.source === 'garmin' ? watch.rows.find((r) => r.day === sleep.day) : undefined;

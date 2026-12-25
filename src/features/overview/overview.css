@@ -18,7 +18,6 @@
 /* Resumen del día: entreno arriba y hasta tres cifras debajo. En 320 px cada cifra dispone de unos 76 px. */
 .ov-day { display: flex; flex-direction: column; gap: 16px; }
 .ov-day-workout { display: flex; flex-direction: column; gap: 14px; }
-.ov-day-workout[aria-busy='true'] { min-height: 128px; }
 .ov-day-head.row { align-items: flex-start; }
 .ov-day .button { text-align: center; }
 .ov-day-head h2 { margin: 6px 0 4px; font-size: clamp(1.5rem, 7vw, 2rem); font-weight: 750; letter-spacing: -0.04em; line-height: 1.1; text-wrap: balance; }

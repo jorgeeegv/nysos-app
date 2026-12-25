@@ -27,5 +27,5 @@ export function useWatchActivities(today: string, enabled = true) {
     },
   });
   const activities = q.data ?? NONE;
-  return useMemo(() => ({ activities, ready: q.isSuccess, failed: q.isError }), [activities, q.isSuccess, q.isError]);
+  return useMemo(() => ({ activities, loading: q.isLoading, ready: q.isSuccess, failed: q.isError }), [activities, q.isLoading, q.isSuccess, q.isError]);
 }

@@ -3,6 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { markSyncStarted } from './garminQuery';
 
+/** Al deslizar entre pestañas la pantalla se monta un instante antes de quedarse: hasta entonces no se pide nada. */
+const SETTLE_MS = 700;
 const MAX_TIMER_MS = 2 ** 31 - 1;
 
 /**
@@ -36,7 +38,7 @@ export function useGarminAutoSync(enabled = true) {
       else clearTimeout(timer);
     };
 
-    void request();
+    timer = setTimeout(() => void request(), SETTLE_MS);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       cancelled = true;

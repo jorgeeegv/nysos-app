@@ -6,6 +6,7 @@ import { api } from '../../api/client';
 import { Ring } from '../../ui/Meter';
 import { SubHeader } from '../../ui/Tile';
 import { fmtDate, localIso } from '../training/dates';
+import { SleepSkeleton } from '../shell/skeletons';
 import { useGarminAutoSync } from './useGarminAutoSync';
 import { SyncButton } from './SyncButton';
 import { FACTOR_LABEL, FACTOR_ORDER, breathLabel, fmtDur, hrvLabel, isoDay, phaseRows, qualifierLabel, qualifierTone, type SleepDetail } from './sleep';
@@ -52,8 +53,8 @@ export function SleepPage({ day }: { day?: string }) {
         )}
       </nav>
 
-      {q.isLoading ? (
-        <section className="card ink sl-hero" aria-busy="true" />
+      {loading || q.isLoading ? (
+        <SleepSkeleton />
       ) : !d || (d.score == null && !d.durationSeconds) ? (
         <section className="card stack-sm">
           <h2>Sin datos de esta noche</h2>

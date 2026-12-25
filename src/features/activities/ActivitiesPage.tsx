@@ -4,6 +4,7 @@ import { ChevronRight, Dumbbell, Plus, Trash2 } from 'lucide-react';
 import { hasBlock, useLayout } from '../../lib/layout';
 import { SubHeader } from '../../ui/Tile';
 import { useGarminAutoSync } from '../fitness/useGarminAutoSync';
+import { PageSkeleton } from '../shell/skeletons';
 import { useWatchStatus } from '../settings/watch';
 import { WEEKDAYS, WEEKDAYS_SHORT, addDaysIso, fmtDate, localIso } from '../training/dates';
 import { dayTitle, weekSummary, type BlockView } from '../training/model';
@@ -21,7 +22,7 @@ import { HISTORY_DAYS, useWatchActivities } from './useWatchActivities';
 /** Fitness › Actividades: qué toca cada día, el plan por deporte y lo que ya se ha hecho. */
 export function ActivitiesPage() {
   const store = useTrainingStore();
-  if (store.status === 'loading') return <section className="stack training" aria-busy="true" />;
+  if (store.status === 'loading') return <PageSkeleton path="/fitness/actividades" />;
   if (store.status === 'error') return <p className="error">{store.message}</p>;
   return <Content data={store.data} />;
 }

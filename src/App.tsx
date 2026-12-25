@@ -1,20 +1,22 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
-import { createRootRoute, createRoute, createRouter, Link, useNavigate, Outlet, redirect, RouterProvider, useRouterState, useSearch } from '@tanstack/react-router';
+import { useEffect, useLayoutEffect, useRef, type ComponentType, type RefObject } from 'react';
+import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect, RouterProvider, useRouterState, useSearch } from '@tanstack/react-router';
 import { UserRound } from 'lucide-react';
 import { useAuth } from './features/auth/AuthContext';
+import { hadSession } from './lib/localUser';
 import { SettingsPage as AccountPage } from './features/settings/SettingsPage';
 import { useAccount, usePendingAccessCount } from './features/settings/account';
 import { Toaster } from './features/training/ui';
 import { setTheme } from './lib/theme';
 import { applyScrollTarget } from './lib/scrollTarget';
 import { useAvatar } from './lib/avatar';
-import { transitionTypes } from './lib/transition';
+import { takeUaTransition, transitionTypes } from './lib/transition';
 import { activeSections, currentLayout, hasBlock, homePath, routeAllowed, tabRoots, useLayout, useLayoutState } from './lib/layout';
 import { SECTION_INFO } from './features/layout/sections';
 import { useLayoutSync } from './features/layout/useLayoutSync';
 import { Onboarding } from './features/onboarding/Onboarding';
+import { BootSkeleton } from './features/shell/BootSkeleton';
 import { useCompactOnScroll } from './lib/useCompactOnScroll';
-import { ownsHorizontalGesture, swipeTarget } from './lib/swipe';
+import { useTabPager } from './lib/useTabPager';
 import { LoginPage } from './features/auth/LoginPage';
 import { OverviewPage } from './features/overview/OverviewPage';
 import { AppleHealthPage } from './features/health/AppleHealthPage';
@@ -23,6 +25,7 @@ import { FinancePanel } from './features/finance/FinancePanel';
 import { TransactionsPage } from './features/finance/TransactionsPage';
 import { SimulatorPage } from './features/simulator/SimulatorPage';
 import { FitnessPanel } from './features/fitness/FitnessPanel';
+import { PeekContext } from './ui/ChartFrame';
 import { BackTo, SubHeader } from './ui/Tile';
 import { TrainingLayout } from './features/training/TrainingLayout';
 import { HomePage } from './features/training/HomePage';
@@ -78,6 +81,9 @@ function TabBar({ path, ref }: { path: string; ref: RefObject<HTMLElement | null
   );
 }
 
+/** Pantalla de cada pestaña, para pintar la vecina mientras se desliza. */
+const TAB_PAGES: Record<string, ComponentType> = { '/inicio': OverviewPage, '/objetivos': GoalsPage, '/finanzas': FinancePanel, '/fitness': FitnessPanel, '/cuenta': AccountPage };
+
 function Shell() {
   useAccountTheme();
   useViewportReset();
@@ -91,7 +97,8 @@ function Shell() {
   }, [shown]);
   const tabbar = useRef<HTMLElement>(null);
   useCompactOnScroll(scroller, tabbar);
-  useTabSwipe(scroller, path);
+  const { peek, peekRef, target } = useTabPager(scroller, path, shown);
+  const Peek = peek ? TAB_PAGES[peek] : undefined;
   // El menú inferior se ve siempre: el documento no hace scroll, solo .scroller, así el menú no depende del viewport de iOS.
   return (
     <div className="shell">
@@ -100,7 +107,16 @@ function Shell() {
           <Outlet />
         </main>
       </div>
-      <TabBar path={path} ref={tabbar} />
+      {Peek && (
+        <div className="scroller peek" ref={peekRef} inert>
+          <div className="screen">
+            <PeekContext value={true}>
+              <Peek />
+            </PeekContext>
+          </div>
+        </div>
+      )}
+      <TabBar path={target ?? path} ref={tabbar} />
       <Toaster />
     </div>
   );
@@ -130,41 +146,6 @@ function SimulatorRoute() {
 function ReminderRoute() {
   const search = useSearch({ strict: false }) as ReturnType<typeof validateReminderSearch>;
   return <ReminderPage search={search} />;
-}
-
-/**
- * Deslizar en horizontal cambia de pestaña (con la misma transición que el menú).
- * Listeners pasivos: nunca bloquea el scroll vertical. No actúa desde los bordes (gesto de atrás de iOS)
- * ni si el toque empieza en algo con scroll horizontal, una gráfica o un campo.
- */
-function useTabSwipe(ref: RefObject<HTMLDivElement | null>, path: string) {
-  const navigate = useNavigate();
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    let start: { x: number; y: number; t: number } | null = null;
-    const onStart = (e: TouchEvent) => {
-      start = e.touches.length === 1 && !ownsHorizontalGesture(e.target, el) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp } : null;
-    };
-    const onEnd = (e: TouchEvent) => {
-      const t = e.changedTouches[0];
-      if (!start || !t) return;
-      const to = swipeTarget(path, { x0: start.x, y0: start.y, x1: t.clientX, y1: t.clientY, ms: e.timeStamp - start.t, width: window.innerWidth }, tabRoots(currentLayout()));
-      start = null;
-      if (to) void navigate({ to });
-    };
-    const cancel = () => {
-      start = null;
-    };
-    el.addEventListener('touchstart', onStart, { passive: true });
-    el.addEventListener('touchend', onEnd, { passive: true });
-    el.addEventListener('touchcancel', cancel, { passive: true });
-    return () => {
-      el.removeEventListener('touchstart', onStart);
-      el.removeEventListener('touchend', onEnd);
-      el.removeEventListener('touchcancel', cancel);
-    };
-  }, [ref, path, navigate]);
 }
 
 /**
@@ -247,7 +228,7 @@ const router = createRouter({
   routeTree,
   // View Transitions API (Safari 18+, Chrome 111+); donde no existe, navega sin animación.
   defaultViewTransition: {
-    types: ({ fromLocation, toLocation, pathChanged }) => (pathChanged ? transitionTypes(fromLocation?.pathname, toLocation.pathname, tabRoots(currentLayout())) : false),
+    types: ({ fromLocation, toLocation, pathChanged }) => (!takeUaTransition() && pathChanged ? transitionTypes(fromLocation?.pathname, toLocation.pathname, tabRoots(currentLayout())) : false),
   },
 });
 
@@ -263,9 +244,10 @@ export default function App() {
   useLayoutSync(signedIn);
   const layout = useLayoutState();
   useReminderSync(signedIn && Boolean(layout), layout ? hasBlock(layout, 'fitness', 'suplementos') : false);
-  if (status === 'loading') return <main className="screen center" aria-busy="true" />;
+  // Sin sesión previa en este dispositivo lo que viene es el login: no se dibuja la app.
+  if (status === 'loading') return hadSession() ? <BootSkeleton /> : <main className="screen center" aria-busy="true" />;
   if (status === 'anonymous') return <LoginPage />;
-  if (layout === undefined) return <main className="screen center" aria-busy="true" />;
+  if (layout === undefined) return <BootSkeleton />;
   if (layout === null) return <Onboarding onDone={(to) => void router.navigate({ to, replace: true })} />;
   return <RouterProvider router={router} />;
 }

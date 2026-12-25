@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from '@tanstack/react-router';
 import { Dumbbell, Moon } from 'lucide-react';
+import { HeroSkeleton, StripSkeleton } from '../shell/skeletons';
 import { DaySummary } from '../training/DaySummary';
 import { weekTag } from '../training/excel/notation';
 import type { PlanDay } from '../training/excel/plan';
@@ -19,7 +20,7 @@ export function TodayHero({ data, today, health, view, slot, next, loading }: { 
   const { activities } = useWatchActivities(today, health);
   const others = data ? dayItems(data, activities, today) : [];
   const Icon = others.length ? sportInfo(others[0]!.plan.sport).icon : Moon;
-  if (loading) return <section className="card ink fx-hero" aria-busy="true" />;
+  if (loading) return <HeroSkeleton />;
   if (!view && !others.length)
     return (
       <Link to="/entreno" className="card accent fx-hero plain">
@@ -78,9 +79,10 @@ export function TodayHero({ data, today, health, view, slot, next, loading }: { 
 
 /** Cruza la noche y el día del reloj con el entreno que toca hoy. Se aplica dentro de la sesión. */
 export function TodayReadiness({ data, today, enabled, view, week, day }: { data: TrainingData; today: string; enabled: boolean; view: BlockView; week: number; day: PlanDay }) {
-  const { brand, ready, readiness } = useReadiness(today, enabled);
+  const { brand, ready, loading, readiness } = useReadiness(today, enabled);
   const [open, setOpen] = useState(false);
   const applied = view.block.sessions[sessionKey(week, day.index)]?.adjusted;
+  if (enabled && loading) return <StripSkeleton />;
   if (!ready) return null;
   if (!readiness) return <p className="tile-sub">Sin datos de esta noche: {brand === 'garmin' ? 'sincroniza Garmin' : 'ejecuta tu Atajo'} para ajustar el entreno.</p>;
   return (

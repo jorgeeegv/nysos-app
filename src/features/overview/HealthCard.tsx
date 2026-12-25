@@ -7,6 +7,7 @@ import type { useAppleHealth } from '../health/data';
 import { RUN_SHORTCUT_URL, isIphone } from '../health/shortcut';
 import { WATCH_NAME } from '../settings/watch';
 import { healthSummary, type Reading } from '../health/summary';
+import { HealthSkeleton } from '../shell/skeletons';
 import { fmtDate } from '../training/dates';
 
 type Props = { today: string; watch: ReturnType<typeof useWatchToday>; apple: ReturnType<typeof useAppleHealth>; icon: ReactNode };
@@ -15,7 +16,7 @@ const num = (n: number, digits = 0) => n.toLocaleString('es-ES', { maximumFracti
 
 /** Resto de la salud (sueño y pasos van en DayCard) juntando el reloj y Apple Salud. Sin ninguna fuente, ofrece conectarlas. */
 export function HealthCard({ today, watch, apple, icon }: Props) {
-  if (watch.loading || apple.loading) return <section className="card ov-health" aria-busy="true" aria-label="Salud" />;
+  if (watch.rowsLoading || apple.loading) return <HealthSkeleton />;
   if (!watch.connected && !apple.connected)
     return (
       <section className="card stack-sm" aria-labelledby="health-title">

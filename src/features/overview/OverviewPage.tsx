@@ -15,6 +15,7 @@ import { useAccount } from '../settings/account';
 import { fmtDate, localIso } from '../training/dates';
 import { viewOf, weekSummary, type BlockView } from '../training/model';
 import { activeBlock, useTrainingStore } from '../training/store';
+import { SkTile, Txt } from '../../ui/Skeleton';
 import { DayCard } from './DayCard';
 import { HealthCard } from './HealthCard';
 import './overview.css';
@@ -22,7 +23,8 @@ import './overview.css';
 /** Inicio: el día de un vistazo. Solo enseña lo que el usuario tiene activo; cada bloque lleva a su sección. */
 export function OverviewPage() {
   const layout = useLayout();
-  const name = useAccount().data?.displayName?.trim().split(/\s+/)[0];
+  const account = useAccount();
+  const name = account.data?.displayName?.trim().split(/\s+/)[0];
   const today = localIso();
   const routine = hasBlock(layout, 'fitness', 'rutina');
   const supps = hasBlock(layout, 'fitness', 'suplementos');
@@ -49,6 +51,7 @@ export function OverviewPage() {
     if (id === 'finanzas') return [<FinanceTile key={id} />];
     if (id === 'objetivos') return [<GoalsTile key={id} today={today} />];
     if (id !== 'fitness') return [];
+    if (store.status === 'loading') return [routine && <SkTile key="week" meter />, supps && <SkTile key="supps" meter />].filter(Boolean);
     const todayIdx = week ? week.dates.indexOf(today) : -1;
     const list = week?.supplements ?? [];
     const taken = list.filter((s) => s.taken[todayIdx]).length;
@@ -68,7 +71,7 @@ export function OverviewPage() {
 
   return (
     <section className="stack fitness overview">
-      <PageHead eyebrow={fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })} title={name ? `Hola, ${name}` : 'Inicio'} />
+      <PageHead eyebrow={fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })} title={account.isLoading ? <Txt w="8ch" /> : name ? `Hola, ${name}` : 'Inicio'} />
       {(routine || health || finance) && (
         <DayCard today={today} training={routine ? { data, view, week, loading: store.status === 'loading' } : null} health={health ? { watch, apple } : null} finance={finance} />
       )}
@@ -93,7 +96,8 @@ function FinanceTile() {
   const review = pending > 0 ? `${pending} por revisar` : null;
   const link = { to: '/finanzas' } as const;
   const icon = <Wallet size={18} />;
-  if (spent == null) return <LinkTile link={link} icon={icon} label="Finanzas" value="—" sub={summary.isLoading ? 'Cargando…' : 'Sin conexión'} />;
+  if (summary.isLoading || budget.isLoading) return <SkTile meter />;
+  if (spent == null) return <LinkTile link={link} icon={icon} label="Finanzas" value="—" sub="Sin conexión" />;
   if (!limit) return <LinkTile link={link} icon={icon} label="Gastado" value={formatEuros(spent)} sub={review ?? 'este mes'} />;
   const left = limit - spent;
   const usage = spent / limit;
@@ -114,8 +118,9 @@ function GoalsTile({ today }: { today: string }) {
     .sort((a, b) => b.est.progress - a.est.progress)[0];
   const link = { to: '/objetivos' } as const;
   const icon = <Target size={18} />;
+  if (goals.isLoading) return <SkTile meter />;
   if (!next) {
-    const sub = goals.isLoading ? 'Cargando…' : goals.isError ? 'Sin conexión' : goals.data?.length ? 'Todos conseguidos' : 'Define el primero';
+    const sub = goals.isError ? 'Sin conexión' : goals.data?.length ? 'Todos conseguidos' : 'Define el primero';
     return <LinkTile link={link} icon={icon} label="Objetivos" value={goals.data?.length ? goals.data.length : '—'} sub={sub} />;
   }
   return (

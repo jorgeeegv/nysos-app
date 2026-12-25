@@ -1,3 +1,4 @@
+import { SkCard } from '../../ui/Skeleton';
 import { toast } from '../training/ui';
 import { GarminKey } from './GarminCard';
 import { XiaomiSetup } from './XiaomiSetup';
@@ -18,7 +19,7 @@ export function WatchCard() {
 export function WatchSetup() {
   const watch = useWatch();
   const change = useSetWatchBrand();
-  if (watch.isPending) return <p className="card muted small">Cargando…</p>;
+  if (watch.isLoading) return <SkCard lines={2} button />;
   if (!watch.data) return <p className="card muted small">No disponible sin conexión.</p>;
   const { brand } = watch.data;
 

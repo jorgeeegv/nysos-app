@@ -17,7 +17,7 @@ export function useWatchToday(today: string, enabled: boolean) {
     enabled: enabled && Boolean(lastSyncAt),
     queryFn: async () => (await api.GET('/training/daily', { params: { query: range } })).data ?? [],
   });
-  return { brand, connected, loading, syncing, lastSyncAt, rows: daily.data ?? [], rowsReady: daily.isSuccess };
+  return { brand, connected, loading, syncing, lastSyncAt, rows: daily.data ?? [], rowsLoading: loading || daily.isLoading, rowsReady: daily.isSuccess };
 }
 
 /** Recomendación para el entreno de hoy. `ready` evita avisar de que faltan datos mientras aún cargan. */
@@ -35,5 +35,5 @@ export function useReadiness(today: string, enabled: boolean) {
     },
   });
   const ready = enabled && watch.connected && watch.rowsReady && !night.isLoading;
-  return { brand: watch.brand, ready, readiness: ready ? readinessOf(watch.rows, night.data, today) : null };
+  return { brand: watch.brand, ready, loading: watch.rowsLoading || night.isLoading, readiness: ready ? readinessOf(watch.rows, night.data, today) : null };
 }

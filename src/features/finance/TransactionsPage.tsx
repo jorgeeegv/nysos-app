@@ -2,6 +2,7 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
 import { capitalize, currentMonth, monthLabel } from '../../lib/money';
 import { useConfirm, toast } from '../training/ui';
+import { SkRows } from '../../ui/Skeleton';
 import { PageHead } from '../../ui/Tile';
 import { useDeleteTransaction, useTransactions } from './data';
 import { TxList } from './FinancePanel';
@@ -28,7 +29,7 @@ export function TransactionsPage() {
         <input type="month" value={month} aria-label="Mes" onChange={(e) => e.target.value && void navigate({ to: '/finanzas/movimientos', search: { month: e.target.value } })} />
       </PageHead>
       <div className="card" aria-busy={txs.isLoading}>
-        <TxList txs={txs.data ?? []} onDelete={(id) => void onDelete(id)} />
+        {txs.isLoading ? <SkRows n={8} icon /> : <TxList txs={txs.data ?? []} onDelete={(id) => void onDelete(id)} />}
       </div>
       {confirm.node}
     </section>

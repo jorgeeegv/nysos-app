@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SkRows } from '../../ui/Skeleton';
 import { relative } from '../../lib/relative';
 import { Sheet, toast, useConfirm } from '../training/ui';
 import { RequestList, useAccessDecision } from './accessRequests';
@@ -76,8 +77,8 @@ export function UsersCard() {
     <>
       <h2>Usuarios</h2>
       <div className="card stack-sm">
-        {users.isPending && <p className="muted small">Cargando…</p>}
-        {users.isError && !users.data && <p className="muted small">No disponible sin conexión.</p>}
+        {users.isLoading && <SkRows n={2} className="list compact" end={false} />}
+        {!users.isLoading && !users.data && <p className="muted small">No disponible sin conexión.</p>}
         {users.data && active.length === 0 && (
           <p className="muted small">{blocked.length > 0 ? 'Nadie más tiene acceso ahora mismo.' : 'Solo tú tienes cuenta. Aquí verás a quien permitas entrar.'}</p>
         )}

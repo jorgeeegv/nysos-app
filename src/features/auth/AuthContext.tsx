@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, onSessionExpired, refreshSession, setAccessToken } from '../../api/client';
+import { rememberSession } from '../../lib/localUser';
 import { clearAccessStatus, storeAccessStatus } from './google';
 
 type Status = 'loading' | 'anonymous' | 'authenticated';
@@ -29,6 +30,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStatus('anonymous');
     });
   }, [queryClient]);
+
+  useEffect(() => {
+    if (status !== 'loading') rememberSession(status === 'authenticated');
+  }, [status]);
 
   const login = useCallback(async (email: string, password: string) => {
     const { data, error, response } = await api.POST('/auth/login', { body: { email, password } });
